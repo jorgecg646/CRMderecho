@@ -3,6 +3,8 @@ import { AppLayout } from "./components/AppLayout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./lib/auth-context";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ClienteDetailPage } from "./pages/ClienteDetailPage";
+import { ClientesPage } from "./pages/ClientesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SectionPlaceholderPage } from "./pages/SectionPlaceholderPage";
 
@@ -15,15 +17,8 @@ export function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route index element={<DashboardPage />} />
-              <Route
-                path="/clientes"
-                element={
-                  <SectionPlaceholderPage
-                    title="Clientes"
-                    description="Aquí podrás crear, editar, buscar fichas de clientes y detectar automáticamente posibles conflictos de intereses."
-                  />
-                }
-              />
+              <Route path="/clientes" element={<ClientesPage />} />
+              <Route path="/clientes/:id" element={<ClienteDetailPage />} />
               <Route
                 path="/expedientes"
                 element={
