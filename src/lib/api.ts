@@ -28,13 +28,17 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   if (!res.ok) {
+    const devProxyHint =
+      import.meta.env.DEV && !payload && res.status >= 500
+        ? "No hay respuesta de las Netlify Functions en local. Ejecuta «npx netlify-cli dev» y abre http://localhost:8888."
+        : null;
     const message =
       payload &&
       typeof payload === "object" &&
       "error" in payload &&
       typeof payload.error === "string"
         ? payload.error
-        : "Ha ocurrido un error inesperado. Inténtalo de nuevo.";
+        : devProxyHint ?? "Ha ocurrido un error inesperado. Inténtalo de nuevo.";
     throw new ApiError(message, res.status);
   }
 
