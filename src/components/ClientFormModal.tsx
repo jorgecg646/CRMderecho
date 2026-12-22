@@ -1,13 +1,15 @@
-import { Loader2, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
 import {
   CLIENT_STATUS_LABELS,
   CLIENT_STATUSES,
   clientInputSchema,
+  validateClientField,
   type ClientFormValues,
   type ClientRecord,
   type ClientStatus,
+  type ValidatedClientField,
 } from "../lib/validation/clients";
 
 interface ClientFormModalProps {
@@ -16,6 +18,18 @@ interface ClientFormModalProps {
   onClose: () => void;
   onSaved: (client: ClientRecord) => void;
 }
+
+const VALIDATED_FIELDS: ValidatedClientField[] = [
+  "fullName",
+  "taxId",
+  "email",
+  "phone",
+  "address",
+  "notes",
+];
+
+type FieldErrors = Partial<Record<ValidatedClientField, string>>;
+type TouchedFields = Partial<Record<ValidatedClientField, boolean>>;
 
 const EMPTY_FORM: ClientFormValues = {
   fullName: "",
@@ -42,17 +56,70 @@ function toFormValues(client?: ClientRecord | null): ClientFormValues {
   };
 }
 
+function inputClasses(hasError: boolean, isValid: boolean): string {
+  const base =
+    "mt-1.5 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:outline-none transition-colors";
+  if (hasError) {
+    return `${base} border-red-400 bg-red-50/40 pr-9 focus:border-red-500 focus:ring-red-500/20`;
+  }
+  if (isValid) {
+    return `${base} border-emerald-400 bg-white pr-9 focus:border-emerald-500 focus:ring-emerald-500/20`;
+  }
+  return `${base} border-stone-300 bg-white focus:border-gold-500 focus:ring-gold-500/20`;
+}
+
+function FieldMessage({ error }: { error?: string }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="mt-1 flex items-start gap-1 text-xs text-red-600">
+      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span>{error}</span>
+    </p>
+  );
+}
+
+function FieldStateIcon({ error, isValid }: { error?: string; isValid: boolean }) {
+  if (error) {
+    return (
+      <AlertCircle
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-red-500"
+      />
+    );
+  }
+  if (isValid) {
+    return (
+      <CheckCircle2
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-emerald-600"
+      />
+    );
+  }
+  return null;
+}
+
 export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormModalProps) {
   const [form, setForm] = useState<ClientFormValues>(() => toFormValues(client));
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<TouchedFields>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const timersRef = useRef<Partial<Record<ValidatedClientField, number>>>({});
   const isEditing = Boolean(client);
 
   useEffect(() => {
     if (open) {
       setForm(toFormValues(client));
-      setError(null);
+      setFieldErrors({});
+      setTouched({});
+      setServerError(null);
     }
+    return () => {
+      for (const id of Object.values(timersRef.current)) {
+        if (id) window.clearTimeout(id);
+      }
+      timersRef.current = {};
+    };
   }, [open, client]);
 
   useEffect(() => {
@@ -68,13 +135,96 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
 
   if (!open) return null;
 
+  function runFieldValidation(field: ValidatedClientField, value: string) {
+    const err = validateClientField(field, value);
+    setFieldErrors((prev) => {
+      if (!err && !(field in prev)) return prev;
+      const next = { ...prev };
+      if (err) {
+        next[field] = err;
+      } else {
+        delete next[field];
+      }
+      return next;
+    });
+  }
+
+  function handleFieldChange(field: ValidatedClientField, value: string) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setServerError(null);
+
+    const existingTimer = timersRef.current[field];
+    if (existingTimer) window.clearTimeout(existingTimer);
+
+    // Valida automáticamente al dejar de escribir (400 ms)
+    timersRef.current[field] = window.setTimeout(() => {
+      if (value.trim().length > 0 || touched[field]) {
+        setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+        runFieldValidation(field, value);
+      } else {
+        setFieldErrors((prev) => {
+          if (!(field in prev)) return prev;
+          const next = { ...prev };
+          delete next[field];
+          return next;
+        });
+      }
+    }, 400);
+  }
+
+  function handleFieldBlur(field: ValidatedClientField) {
+    const existingTimer = timersRef.current[field];
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      delete timersRef.current[field];
+    }
+
+    const value = form[field];
+    // Para campos opcionales vacíos, no marcamos error
+    if (field !== "fullName" && value.trim().length === 0) {
+      setFieldErrors((prev) => {
+        if (!(field in prev)) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      return;
+    }
+
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    runFieldValidation(field, value);
+  }
+
+  function isFieldValid(field: ValidatedClientField): boolean {
+    return Boolean(touched[field]) && !fieldErrors[field] && form[field].trim().length > 0;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
+    setServerError(null);
+
+    // Validar todos los campos antes de enviar
+    const nextErrors: FieldErrors = {};
+    const nextTouched: TouchedFields = {};
+    for (const field of VALIDATED_FIELDS) {
+      const err = validateClientField(field, form[field]);
+      nextTouched[field] = true;
+      if (err) {
+        nextErrors[field] = err;
+      }
+    }
+    setTouched(nextTouched);
+    setFieldErrors(nextErrors);
+
+    const firstInvalid = VALIDATED_FIELDS.find((field) => nextErrors[field]);
+    if (firstInvalid) {
+      document.getElementById(`client-${firstInvalid}`)?.focus();
+      return;
+    }
 
     const parsed = clientInputSchema.safeParse(form);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Revisa los datos del formulario.");
+      setServerError(parsed.error.issues[0]?.message ?? "Revisa los datos del formulario.");
       return;
     }
 
@@ -92,9 +242,9 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
       onSaved(data.client);
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setServerError(err.message);
       } else {
-        setError("No se pudo guardar la ficha del cliente. Inténtalo de nuevo.");
+        setServerError("No se pudo guardar la ficha del cliente. Inténtalo de nuevo.");
       }
     } finally {
       setSaving(false);
@@ -115,7 +265,7 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
               {isEditing ? "Editar ficha de cliente" : "Nuevo cliente"}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Introduce los datos fiscales, de contacto y el consentimiento RGPD.
+              Los datos se validan automáticamente al dejar de escribir o cambiar de campo.
             </p>
           </div>
           <button
@@ -130,12 +280,12 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6" noValidate>
-          {error && (
+          {serverError && (
             <div
               role="alert"
               className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
             >
-              {error}
+              {serverError}
             </div>
           )}
 
@@ -144,29 +294,41 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
               <label htmlFor="client-fullName" className="block text-sm font-medium text-slate-700">
                 Nombre completo o razón social <span className="text-red-600">*</span>
               </label>
-              <input
-                id="client-fullName"
-                type="text"
-                required
-                value={form.fullName}
-                onChange={(e) => setForm((prev) => ({ ...prev, fullName: e.target.value }))}
-                placeholder="Ej. Laura Serrano Gómez o Carpintería del Sur S.L."
-                className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="client-fullName"
+                  type="text"
+                  required
+                  value={form.fullName}
+                  onChange={(e) => handleFieldChange("fullName", e.target.value)}
+                  onBlur={() => handleFieldBlur("fullName")}
+                  aria-invalid={Boolean(fieldErrors.fullName)}
+                  placeholder="Ej. Laura Serrano Gómez o Carpintería del Sur S.L."
+                  className={inputClasses(Boolean(fieldErrors.fullName), isFieldValid("fullName"))}
+                />
+                <FieldStateIcon error={fieldErrors.fullName} isValid={isFieldValid("fullName")} />
+              </div>
+              <FieldMessage error={fieldErrors.fullName} />
             </div>
 
             <div>
               <label htmlFor="client-taxId" className="block text-sm font-medium text-slate-700">
-                NIF / CIF
+                NIF / NIE / CIF
               </label>
-              <input
-                id="client-taxId"
-                type="text"
-                value={form.taxId}
-                onChange={(e) => setForm((prev) => ({ ...prev, taxId: e.target.value }))}
-                placeholder="Ej. 28741235K"
-                className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="client-taxId"
+                  type="text"
+                  value={form.taxId}
+                  onChange={(e) => handleFieldChange("taxId", e.target.value)}
+                  onBlur={() => handleFieldBlur("taxId")}
+                  aria-invalid={Boolean(fieldErrors.taxId)}
+                  placeholder="Ej. 12345678Z o B85376648"
+                  className={`${inputClasses(Boolean(fieldErrors.taxId), isFieldValid("taxId"))} uppercase`}
+                />
+                <FieldStateIcon error={fieldErrors.taxId} isValid={isFieldValid("taxId")} />
+              </div>
+              <FieldMessage error={fieldErrors.taxId} />
             </div>
 
             <div>
@@ -193,28 +355,40 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
               <label htmlFor="client-email" className="block text-sm font-medium text-slate-700">
                 Correo electrónico
               </label>
-              <input
-                id="client-email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-                placeholder="cliente@ejemplo.es"
-                className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="client-email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => handleFieldChange("email", e.target.value)}
+                  onBlur={() => handleFieldBlur("email")}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  placeholder="cliente@ejemplo.es"
+                  className={inputClasses(Boolean(fieldErrors.email), isFieldValid("email"))}
+                />
+                <FieldStateIcon error={fieldErrors.email} isValid={isFieldValid("email")} />
+              </div>
+              <FieldMessage error={fieldErrors.email} />
             </div>
 
             <div>
               <label htmlFor="client-phone" className="block text-sm font-medium text-slate-700">
                 Teléfono
               </label>
-              <input
-                id="client-phone"
-                type="tel"
-                value={form.phone}
-                onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-                placeholder="Ej. 612 345 678"
-                className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="client-phone"
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => handleFieldChange("phone", e.target.value)}
+                  onBlur={() => handleFieldBlur("phone")}
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  placeholder="Ej. 612 345 678"
+                  className={inputClasses(Boolean(fieldErrors.phone), isFieldValid("phone"))}
+                />
+                <FieldStateIcon error={fieldErrors.phone} isValid={isFieldValid("phone")} />
+              </div>
+              <FieldMessage error={fieldErrors.phone} />
             </div>
 
             <div className="sm:col-span-2">
@@ -225,10 +399,13 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
                 id="client-address"
                 type="text"
                 value={form.address}
-                onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
+                onChange={(e) => handleFieldChange("address", e.target.value)}
+                onBlur={() => handleFieldBlur("address")}
+                aria-invalid={Boolean(fieldErrors.address)}
                 placeholder="Calle, número, ciudad y código postal"
-                className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
+                className={inputClasses(Boolean(fieldErrors.address), false)}
               />
+              <FieldMessage error={fieldErrors.address} />
             </div>
 
             <div className="sm:col-span-2">
@@ -260,10 +437,13 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
                 id="client-notes"
                 rows={3}
                 value={form.notes}
-                onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+                onChange={(e) => handleFieldChange("notes", e.target.value)}
+                onBlur={() => handleFieldBlur("notes")}
+                aria-invalid={Boolean(fieldErrors.notes)}
                 placeholder="Observaciones relevantes para el despacho..."
-                className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
+                className={inputClasses(Boolean(fieldErrors.notes), false)}
               />
+              <FieldMessage error={fieldErrors.notes} />
             </div>
           </div>
 
