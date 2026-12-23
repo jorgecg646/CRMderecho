@@ -11,6 +11,91 @@ import {
   type CasePhase,
 } from "../../src/lib/validation/cases";
 import { uuidSchema } from "../../src/lib/validation/clients";
+import { caseEventInputSchema } from "../../src/lib/validation/deadlines";
+
+function extractEventsCaseId(req: Request, context: Context): string | null {
+  const pathname = new URL(req.url).pathname;
+  const match = pathname.match(/\/api\/expedientes\/([^/]+)\/eventos$/);
+  if (match) return decodeURIComponent(match[1]);
+  if (pathname.endsWith("/eventos") && context.params?.id) {
+    return context.params.id;
+  }
+  return null;
+}
+
+async function handleCaseEvents(
+  req: Request,
+  db: ReturnType<typeof getDb>,
+  rawCaseId: string,
+  authorName: string,
+): Promise<Response> {
+  const parsedId = caseUuidSchema.safeParse(rawCaseId);
+  if (!parsedId.success) {
+    return errorResponse("Identificador de expediente no válido.", 400);
+  }
+  const caseId = parsedId.data;
+
+  const [caseExists] = await db
+    .select({ id: schema.cases.id })
+    .from(schema.cases)
+    .where(eq(schema.cases.id, caseId))
+    .limit(1);
+
+  if (!caseExists) {
+    return errorResponse("Expediente no encontrado.", 404);
+  }
+
+  if (req.method === "GET") {
+    const events = await db
+      .select({
+        id: schema.caseEvents.id,
+        caseId: schema.caseEvents.caseId,
+        authorName: schema.caseEvents.authorName,
+        body: schema.caseEvents.body,
+        createdAt: schema.caseEvents.createdAt,
+      })
+      .from(schema.caseEvents)
+      .where(eq(schema.caseEvents.caseId, caseId))
+      .orderBy(desc(schema.caseEvents.createdAt));
+
+    return jsonResponse({ events }, { status: 200 });
+  }
+
+  if (req.method === "POST") {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return errorResponse("El cuerpo de la solicitud no es JSON válido.", 400);
+    }
+
+    const parsed = caseEventInputSchema.safeParse(body);
+    if (!parsed.success) {
+      return errorResponse(
+        parsed.error.issues[0]?.message ?? "Datos de la actuación no válidos.",
+        400,
+      );
+    }
+
+    const [created] = await db
+      .insert(schema.caseEvents)
+      .values({
+        caseId,
+        authorName,
+        body: parsed.data.body,
+      })
+      .returning();
+
+    await db
+      .update(schema.cases)
+      .set({ updatedAt: new Date() })
+      .where(eq(schema.cases.id, caseId));
+
+    return jsonResponse({ event: created }, { status: 201 });
+  }
+
+  return methodNotAllowed(["GET", "POST"]);
+}
 
 function extractId(req: Request, context: Context): string | null {
   const paramId = context.params?.id;
@@ -88,9 +173,15 @@ export default async function handler(req: Request, context: Context): Promise<R
   }
 
   const db = getDb();
+  const eventsCaseId = extractEventsCaseId(req, context);
   const id = extractId(req, context);
 
   try {
+    // Nested events endpoints: /api/expedientes/:id/eventos
+    if (eventsCaseId) {
+      return await handleCaseEvents(req, db, eventsCaseId, auth.session.name);
+    }
+
     // Collection endpoints: /api/expedientes
     if (!id) {
       if (req.method === "GET") {
@@ -310,5 +401,5 @@ export default async function handler(req: Request, context: Context): Promise<R
 }
 
 export const config: Config = {
-  path: ["/api/expedientes", "/api/expedientes/:id"],
+  path: ["/api/expedientes", "/api/expedientes/:id", "/api/expedientes/:id/eventos"],
 };
