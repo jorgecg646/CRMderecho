@@ -8,6 +8,7 @@ import {
   aiAnalysisSchema,
   buildDocumentAnalysisPrompt,
   generateStructuredJson,
+  maskPersonalData,
 } from "../../src/lib/ai";
 import { requireSession } from "../../src/lib/auth-server";
 import { errorResponse, jsonResponse, methodNotAllowed } from "../../src/lib/http";
@@ -18,6 +19,7 @@ const requestSchema = z.object({
     .string({ error: "Indica el identificador del documento." })
     .uuid("Identificador de documento no válido."),
   force: z.boolean().optional().default(false),
+  maskPii: z.boolean().optional().default(false),
 });
 
 export default async function handler(req: Request): Promise<Response> {
@@ -42,7 +44,7 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse(parsed.error.issues[0]?.message ?? "Solicitud no válida.", 400);
   }
 
-  const { documentId, force } = parsed.data;
+  const { documentId, force, maskPii } = parsed.data;
   const db = getDb();
 
   try {
@@ -54,8 +56,10 @@ export default async function handler(req: Request): Promise<Response> {
         blobKey: schema.documents.blobKey,
         aiAnalysis: schema.documents.aiAnalysis,
         caseId: schema.documents.caseId,
+        clientGdprConsent: schema.clients.gdprConsent,
       })
       .from(schema.documents)
+      .innerJoin(schema.clients, eq(schema.clients.id, schema.documents.clientId))
       .where(eq(schema.documents.id, documentId))
       .limit(1);
 
@@ -71,6 +75,7 @@ export default async function handler(req: Request): Promise<Response> {
           filename: doc.filename,
           analysis: doc.aiAnalysis,
           cached: true,
+          clientGdprConsent: doc.clientGdprConsent,
         },
         { status: 200 },
       );
@@ -110,7 +115,32 @@ export default async function handler(req: Request): Promise<Response> {
       }
     }
 
-    const promptText = buildDocumentAnalysisPrompt(doc.filename, extraContext);
+    let promptText = buildDocumentAnalysisPrompt(doc.filename, extraContext);
+    let maskedCounts = { taxIds: 0, emails: 0, phones: 0, total: 0 };
+
+    if (maskPii) {
+      const ctxMask = maskPersonalData(promptText);
+      promptText = `${ctxMask.maskedText}\n\nPrivacidad RGPD: omite NIF/NIE/CIF, correos electrónicos y teléfonos en tu respuesta JSON.`;
+      maskedCounts = ctxMask.counts;
+    }
+
+    let textPayload = "";
+    if (!supportsInline) {
+      const rawText = Buffer.from(blobBuffer).toString("utf-8").slice(0, 24_000);
+      if (maskPii) {
+        const bodyMask = maskPersonalData(rawText);
+        textPayload = bodyMask.maskedText;
+        maskedCounts = {
+          taxIds: maskedCounts.taxIds + bodyMask.counts.taxIds,
+          emails: maskedCounts.emails + bodyMask.counts.emails,
+          phones: maskedCounts.phones + bodyMask.counts.phones,
+          total: maskedCounts.total + bodyMask.counts.total,
+        };
+      } else {
+        textPayload = rawText;
+      }
+    }
+
     const contents = supportsInline
       ? [
           {
@@ -126,7 +156,7 @@ export default async function handler(req: Request): Promise<Response> {
             ],
           },
         ]
-      : `${promptText}\n\nContenido del correo:\n${Buffer.from(blobBuffer).toString("utf-8").slice(0, 24_000)}`;
+      : `${promptText}\n\nContenido del correo:\n${textPayload}`;
 
     const result = await generateStructuredJson({
       schema: aiAnalysisSchema,
@@ -151,6 +181,11 @@ export default async function handler(req: Request): Promise<Response> {
         analysis: result.data,
         cached: false,
         model: result.model,
+        clientGdprConsent: doc.clientGdprConsent,
+        piiMasked: {
+          applied: maskPii,
+          counts: maskedCounts,
+        },
       },
       { status: 200 },
     );

@@ -312,7 +312,10 @@ export function DocumentsPanel({
       <AiAnalysisModal
         open={Boolean(aiDoc)}
         documentId={aiDoc?.id ?? null}
+        caseId={aiDoc?.caseId ?? caseId ?? null}
         filename={aiDoc?.filename ?? ""}
+        clientGdprConsent={aiDoc?.clientGdprConsent ?? null}
+        hasAiAnalysis={Boolean(aiDoc?.hasAiAnalysis)}
         onClose={() => setAiDoc(null)}
         onAnalyzed={(docId, summary) => {
           setDocs((prev) =>

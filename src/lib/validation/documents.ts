@@ -93,6 +93,7 @@ export interface DocumentRecord {
   id: string;
   clientId: string;
   clientName?: string | null;
+  clientGdprConsent?: boolean | null;
   caseId: string | null;
   caseTitle?: string | null;
   caseReferenceCode?: string | null;

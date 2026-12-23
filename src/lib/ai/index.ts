@@ -25,3 +25,4 @@ export {
   type AiAssistantResponse,
   type AiEmailDraft,
 } from "./schemas";
+export { maskPersonalData, type MaskPersonalDataResult } from "./privacy";

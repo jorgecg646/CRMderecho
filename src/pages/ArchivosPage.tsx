@@ -390,13 +390,23 @@ export function ArchivosPage() {
                         )}
                       </td>
                       <td className="px-4 py-4 text-xs text-slate-600">
-                        <Link
-                          to={`/clientes/${doc.clientId}`}
-                          className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-gold-600"
-                        >
-                          <User className="h-3.5 w-3.5 text-slate-400" />
-                          <span>{doc.clientName ?? "Cliente"}</span>
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Link
+                            to={`/clientes/${doc.clientId}`}
+                            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-gold-600"
+                          >
+                            <User className="h-3.5 w-3.5 text-slate-400" />
+                            <span>{doc.clientName ?? "Cliente"}</span>
+                          </Link>
+                          {doc.clientGdprConsent === false && (
+                            <span
+                              title="Consentimiento RGPD pendiente"
+                              className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-500/30"
+                            >
+                              Sin RGPD
+                            </span>
+                          )}
+                        </div>
                         {doc.caseId && (
                           <p className="mt-1">
                             <Link
@@ -614,7 +624,10 @@ export function ArchivosPage() {
       <AiAnalysisModal
         open={Boolean(aiDoc)}
         documentId={aiDoc?.id ?? null}
+        caseId={aiDoc?.caseId ?? null}
         filename={aiDoc?.filename ?? ""}
+        clientGdprConsent={aiDoc?.clientGdprConsent ?? null}
+        hasAiAnalysis={Boolean(aiDoc?.hasAiAnalysis)}
         onClose={() => setAiDoc(null)}
         onAnalyzed={(docId, summary) => {
           setDocuments((prev) =>
