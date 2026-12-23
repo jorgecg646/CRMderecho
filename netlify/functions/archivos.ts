@@ -33,6 +33,7 @@ function documentSelectFields() {
     id: schema.documents.id,
     clientId: schema.documents.clientId,
     clientName: schema.clients.fullName,
+    clientGdprConsent: schema.clients.gdprConsent,
     caseId: schema.documents.caseId,
     caseTitle: schema.cases.title,
     caseReferenceCode: schema.cases.referenceCode,
