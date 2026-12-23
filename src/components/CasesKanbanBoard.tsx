@@ -85,7 +85,7 @@ export function CasesKanbanBoard({
 
   return (
     <div
-      className="flex gap-4 overflow-x-auto pb-3"
+      className="relative flex gap-4 overflow-x-auto pb-3"
       aria-label="Tablero Kanban de expedientes por fase"
       data-testid="cases-kanban-board"
     >
@@ -137,7 +137,7 @@ export function CasesKanbanBoard({
                       draggable={!isMoving}
                       onDragStart={(e) => handleDragStart(e, item)}
                       onDragEnd={handleDragEnd}
-                      className={`rounded-lg border border-stone-200 bg-white p-3 shadow-xs transition-all ${
+                      className={`relative rounded-lg border border-stone-200 bg-white p-3 shadow-xs transition-all ${
                         isDragging
                           ? "scale-[0.98] opacity-50 ring-2 ring-gold-400"
                           : "cursor-grab hover:border-gold-400/70 active:cursor-grabbing"
@@ -191,7 +191,7 @@ export function CasesKanbanBoard({
                         </div>
                       </div>
 
-                      <div className="mt-2.5 border-t border-stone-100 pt-2">
+                      <div className="relative mt-2.5 border-t border-stone-100 pt-2">
                         <label htmlFor={`kanban-phase-${item.id}`} className="sr-only">
                           Cambiar fase de {item.referenceCode}
                         </label>
