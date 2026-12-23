@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
+import { ConflictAlert, useConflictCheck } from "./ConflictAlert";
 import {
   CLIENT_STATUS_LABELS,
   CLIENT_STATUSES,
@@ -106,6 +107,23 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
   const [saving, setSaving] = useState(false);
   const timersRef = useRef<Partial<Record<ValidatedClientField, number>>>({});
   const isEditing = Boolean(client);
+  const nameConflict = useConflictCheck(form.fullName, {
+    enabled: open,
+    excludeClientId: client?.id,
+  });
+  const taxConflict = useConflictCheck(
+    form.taxId.trim().length >= 5 ? form.taxId : "",
+    {
+      enabled: open,
+      excludeClientId: client?.id,
+    },
+  );
+  const mergedConflicts = [
+    ...nameConflict.conflicts,
+    ...taxConflict.conflicts.filter(
+      (c) => !nameConflict.conflicts.some((n) => n.type === c.type && n.id === c.id),
+    ),
+  ];
 
   useEffect(() => {
     if (open) {
@@ -309,6 +327,10 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
                 <FieldStateIcon error={fieldErrors.fullName} isValid={isFieldValid("fullName")} />
               </div>
               <FieldMessage error={fieldErrors.fullName} />
+              <ConflictAlert
+                conflicts={mergedConflicts}
+                checking={nameConflict.checking || taxConflict.checking}
+              />
             </div>
 
             <div>
