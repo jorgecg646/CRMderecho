@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+
+# Netlify
+.netlify/
+
+# Environment variables & secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript & tooling caches
+*.tsbuildinfo
+.turbo/
+.cache/
+__pycache__/
+*.py[cod]
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local misc
+*.pem
+*.tmp
+*.bak
+
+# Kanvas (local task board)
+kanvas.json
+kanvas-files/
+.agents/skills/kanvas/
+.claude/skills/kanvas/
+AGENTS.md
+
