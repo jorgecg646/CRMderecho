@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   Building2,
-  FileText,
   Hash,
   Loader2,
   Pencil,
@@ -15,6 +14,7 @@ import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges"
 import { CaseDeadlinesPanel } from "../components/CaseDeadlinesPanel";
 import { CaseEventsPanel } from "../components/CaseEventsPanel";
 import { CaseFormModal } from "../components/CaseFormModal";
+import { DocumentsPanel } from "../components/DocumentsPanel";
 import { ApiError, apiRequest } from "../lib/api";
 import type { CaseRecord } from "../lib/validation/cases";
 
@@ -232,18 +232,11 @@ export function ExpedienteDetailPage() {
 
           <CaseDeadlinesPanel caseId={caseItem.id} />
 
-          <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-navy-950">
-              <FileText className="h-4 w-4 text-gold-600" />
-              <h2 className="font-serif text-lg">Documentación</h2>
-            </div>
-            <p className="mt-3 font-serif text-3xl text-navy-950">
-              {caseItem.documentsCount ?? 0}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Los archivos privados en Netlify Blobs se conectan en el gestor documental.
-            </p>
-          </div>
+          <DocumentsPanel
+            clientId={caseItem.clientId}
+            caseId={caseItem.id}
+            title="Documentación"
+          />
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { AppLayout } from "./components/AppLayout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./lib/auth-context";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ArchivosPage } from "./pages/ArchivosPage";
 import { ClienteDetailPage } from "./pages/ClienteDetailPage";
 import { ClientesPage } from "./pages/ClientesPage";
 import { ExpedienteDetailPage } from "./pages/ExpedienteDetailPage";
@@ -23,15 +24,7 @@ export function App() {
               <Route path="/clientes/:id" element={<ClienteDetailPage />} />
               <Route path="/expedientes" element={<ExpedientesPage />} />
               <Route path="/expedientes/:id" element={<ExpedienteDetailPage />} />
-              <Route
-                path="/archivos"
-                element={
-                  <SectionPlaceholderPage
-                    title="Archivos"
-                    description="Aquí subirás, buscarás y descargarás documentación autenticada asociada a clientes o expedientes, con análisis por IA."
-                  />
-                }
-              />
+              <Route path="/archivos" element={<ArchivosPage />} />
               <Route
                 path="/asistente"
                 element={
