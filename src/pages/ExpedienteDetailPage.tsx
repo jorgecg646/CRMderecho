@@ -5,6 +5,7 @@ import {
   Loader2,
   Mail,
   Pencil,
+  Printer,
   Scale,
   Trash2,
   User,
@@ -110,17 +111,43 @@ export function ExpedienteDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-4">
+      {/* Cabecera exclusiva de impresión (EXT-05) */}
+      <div className="hidden border-b-2 border-navy-950 pb-4 print:block">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-950 text-gold-400">
+              <Scale className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-serif text-xl font-semibold text-navy-950">LexDespacho</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-gold-600">
+                CRM Jurídico · Resumen de expediente
+              </p>
+            </div>
+          </div>
+          <div className="text-right text-xs text-slate-600">
+            <p className="font-mono font-semibold text-navy-950">{caseItem.referenceCode}</p>
+            <p className="mt-0.5">
+              Emitido el{" "}
+              {new Intl.DateTimeFormat("es-ES", {
+                dateStyle: "long",
+              }).format(new Date())}
+            </p>
+          </div>
+        </div>
+      </div>
+
       <Link
         to="/expedientes"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-navy-950"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-navy-950 print:hidden"
       >
         <ArrowLeft className="h-4 w-4" />
         Volver a expedientes
       </Link>
 
       {/* Header */}
-      <div className="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-6 shadow-xs sm:flex-row sm:items-start sm:justify-between">
+      <div className="print-card flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-6 shadow-xs sm:flex-row sm:items-start sm:justify-between print:p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">
@@ -129,7 +156,9 @@ export function ExpedienteDetailPage() {
             <CasePhaseBadge phase={caseItem.phase} />
             <CaseJurisdictionBadge jurisdiction={caseItem.jurisdiction} />
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-normal text-navy-950">{caseItem.title}</h1>
+          <h1 className="mt-2 font-serif text-3xl font-normal text-navy-950 print:text-2xl">
+            {caseItem.title}
+          </h1>
           <p className="mt-2 text-xs text-slate-500">
             Cliente:{" "}
             <Link
@@ -143,7 +172,15 @@ export function ExpedienteDetailPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-stone-50"
+          >
+            <Printer className="h-4 w-4 text-slate-600" />
+            Imprimir / Guardar PDF
+          </button>
           <button
             type="button"
             onClick={() => setEmailDraftOpen(true)}
@@ -172,9 +209,9 @@ export function ExpedienteDetailPage() {
       </div>
 
       {/* Main grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
+      <div className="grid gap-6 lg:grid-cols-3 print:block print:space-y-4">
+        <div className="space-y-6 lg:col-span-2 print:space-y-4">
+          <div className="print-card rounded-xl border border-stone-200 bg-white p-6 shadow-xs print:p-4">
             <h2 className="font-serif text-lg text-navy-950">Datos procesales</h2>
             <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
               <div>
@@ -216,7 +253,7 @@ export function ExpedienteDetailPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
+          <div className="print-card rounded-xl border border-stone-200 bg-white p-6 shadow-xs print:p-4">
             <div className="flex items-center gap-2 text-navy-950">
               <User className="h-4 w-4 text-gold-600" />
               <h2 className="font-serif text-lg">Cliente vinculado</h2>
@@ -235,7 +272,7 @@ export function ExpedienteDetailPage() {
             )}
             <Link
               to={`/clientes/${caseItem.clientId}`}
-              className="mt-4 inline-flex items-center text-xs font-medium text-gold-700 hover:text-gold-600"
+              className="mt-4 inline-flex items-center text-xs font-medium text-gold-700 hover:text-gold-600 print:hidden"
             >
               Abrir ficha del cliente →
             </Link>

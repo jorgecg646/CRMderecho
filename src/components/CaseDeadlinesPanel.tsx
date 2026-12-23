@@ -1,6 +1,7 @@
 import { CalendarClock, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
+import { notifyDeadlinesChanged } from "../lib/deadlines-events";
 import {
   DEADLINE_PRIORITIES,
   DEADLINE_PRIORITY_LABELS,
@@ -88,6 +89,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
       setPriority("media");
       setShowForm(false);
       await loadDeadlines();
+      notifyDeadlinesChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo guardar el plazo.");
     } finally {
@@ -105,6 +107,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
         body: JSON.stringify({ status: nextStatus }),
       });
       await loadDeadlines();
+      notifyDeadlinesChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo actualizar el plazo.");
     } finally {
@@ -120,6 +123,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
         method: "DELETE",
       });
       setDeadlines((prev) => prev.filter((d) => d.id !== item.id));
+      notifyDeadlinesChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo eliminar el plazo.");
     } finally {
@@ -130,7 +134,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
   const pendingCount = deadlines.filter((d) => d.status === "pendiente").length;
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
+    <div className="print-card rounded-xl border border-stone-200 bg-white p-6 shadow-xs print:p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-navy-950">
           <CalendarClock className="h-4 w-4 text-gold-600" />
@@ -139,7 +143,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50"
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50 print:hidden"
         >
           <Plus className="h-3.5 w-3.5" />
           {showForm ? "Cerrar" : "Añadir"}
@@ -292,7 +296,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
                       onClick={() => void handleDelete(item)}
                       disabled={busyId === item.id}
                       aria-label={`Eliminar plazo ${item.title}`}
-                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 print:hidden"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

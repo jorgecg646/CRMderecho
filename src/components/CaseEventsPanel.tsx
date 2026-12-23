@@ -72,7 +72,7 @@ export function CaseEventsPanel({ caseId }: CaseEventsPanelProps) {
   }
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
+    <div className="print-card rounded-xl border border-stone-200 bg-white p-6 shadow-xs print:p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-navy-950">
           <MessageSquareText className="h-4 w-4 text-gold-600" />
@@ -83,7 +83,7 @@ export function CaseEventsPanel({ caseId }: CaseEventsPanelProps) {
         </span>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-2.5">
+      <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-2.5 print:hidden">
         <label htmlFor="case-event-body" className="sr-only">
           Nueva actuación
         </label>
@@ -119,7 +119,7 @@ export function CaseEventsPanel({ caseId }: CaseEventsPanelProps) {
         </div>
       </form>
 
-      <div className="mt-5 border-t border-stone-100 pt-5">
+      <div className="mt-5 border-t border-stone-100 pt-5 print:mt-3 print:pt-3">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin text-gold-600" />

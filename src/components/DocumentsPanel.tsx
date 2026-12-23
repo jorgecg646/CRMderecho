@@ -156,7 +156,7 @@ export function DocumentsPanel({
   }
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
+    <div className="print-card rounded-xl border border-stone-200 bg-white p-6 shadow-xs print:p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-navy-950">
           <FileText className="h-4 w-4 text-gold-600" />
@@ -170,7 +170,7 @@ export function DocumentsPanel({
             setShowUpload((v) => !v);
             setUploadError(null);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50"
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50 print:hidden"
         >
           <Upload className="h-3.5 w-3.5" />
           {showUpload ? "Cerrar" : "Subir"}
@@ -252,7 +252,7 @@ export function DocumentsPanel({
                     {formatFileSize(doc.sizeBytes)} · {formatDate(doc.uploadedAt)}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1 print:hidden">
                   <button
                     type="button"
                     onClick={() => setAiDoc(doc)}
@@ -308,7 +308,7 @@ export function DocumentsPanel({
 
       <Link
         to={caseId ? `/archivos?caseId=${caseId}` : `/archivos?clientId=${clientId}`}
-        className="mt-4 inline-flex items-center text-xs font-medium text-gold-700 hover:text-gold-600"
+        className="mt-4 inline-flex items-center text-xs font-medium text-gold-700 hover:text-gold-600 print:hidden"
       >
         Abrir gestor documental →
       </Link>
