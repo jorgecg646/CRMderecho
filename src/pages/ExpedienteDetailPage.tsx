@@ -1,11 +1,9 @@
 import {
   ArrowLeft,
   Building2,
-  CalendarClock,
   FileText,
   Hash,
   Loader2,
-  MessageSquareText,
   Pencil,
   Scale,
   Trash2,
@@ -14,6 +12,8 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges";
+import { CaseDeadlinesPanel } from "../components/CaseDeadlinesPanel";
+import { CaseEventsPanel } from "../components/CaseEventsPanel";
 import { CaseFormModal } from "../components/CaseFormModal";
 import { ApiError, apiRequest } from "../lib/api";
 import type { CaseRecord } from "../lib/validation/cases";
@@ -201,16 +201,7 @@ export function ExpedienteDetailPage() {
             </div>
           </div>
 
-          {/* Placeholder slot for MVP-04 */}
-          <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-navy-950">
-              <MessageSquareText className="h-4 w-4 text-gold-600" />
-              <h2 className="font-serif text-lg">Bitácora de actuaciones</h2>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              El registro cronológico de actuaciones procesales se habilitará en el siguiente paso.
-            </p>
-          </div>
+          <CaseEventsPanel caseId={caseItem.id} />
         </div>
 
         <div className="space-y-4">
@@ -239,18 +230,7 @@ export function ExpedienteDetailPage() {
             </Link>
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-navy-950">
-              <CalendarClock className="h-4 w-4 text-gold-600" />
-              <h2 className="font-serif text-lg">Plazos pendientes</h2>
-            </div>
-            <p className="mt-3 font-serif text-3xl text-navy-950">
-              {caseItem.pendingDeadlinesCount ?? 0}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              La gestión de vencimientos y alertas se conecta en el módulo de plazos.
-            </p>
-          </div>
+          <CaseDeadlinesPanel caseId={caseItem.id} />
 
           <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
             <div className="flex items-center gap-2 text-navy-950">
