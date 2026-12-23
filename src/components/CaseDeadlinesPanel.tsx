@@ -1,7 +1,21 @@
-import { CalendarClock, Check, Loader2, Plus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  Calculator,
+  CalendarClock,
+  CalendarPlus,
+  Check,
+  Download,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
 import { notifyDeadlinesChanged } from "../lib/deadlines-events";
+import {
+  calculateLecDeadline,
+  downloadIcsFile,
+  formatIsoDateLocal,
+} from "../lib/legal-calendar";
 import {
   DEADLINE_PRIORITIES,
   DEADLINE_PRIORITY_LABELS,
@@ -40,11 +54,19 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
   const [error, setError] = useState<string | null>(null);
 
   const [showForm, setShowForm] = useState(false);
+  const [showLecCalc, setShowLecCalc] = useState(false);
+  const [notifDate, setNotifDate] = useState(() => formatIsoDateLocal(new Date()));
+  const [businessDays, setBusinessDays] = useState(20);
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<DeadlinePriority>("media");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const lecResult = useMemo(
+    () => (showLecCalc ? calculateLecDeadline(notifDate, businessDays) : null),
+    [showLecCalc, notifDate, businessDays],
+  );
 
   const loadDeadlines = useCallback(async () => {
     setLoading(true);
@@ -131,23 +153,66 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
     }
   }
 
-  const pendingCount = deadlines.filter((d) => d.status === "pendiente").length;
+  const pendingDeadlines = deadlines.filter((d) => d.status === "pendiente");
+  const pendingCount = pendingDeadlines.length;
+
+  function handleExportSingleIcs(item: DeadlineRecord) {
+    const safeTitle = item.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40);
+    downloadIcsFile(`plazo-${safeTitle || "expediente"}.ics`, [
+      {
+        uid: item.id,
+        title: item.caseReferenceCode ? `[${item.caseReferenceCode}] ${item.title}` : item.title,
+        dueDate: item.dueDate,
+        description: `Prioridad: ${DEADLINE_PRIORITY_LABELS[item.priority]}. Exportado desde LexDespacho.`,
+      },
+    ]);
+  }
+
+  function handleExportAllPendingIcs() {
+    downloadIcsFile(
+      `plazos-${caseId.slice(0, 8)}.ics`,
+      pendingDeadlines.map((item) => ({
+        uid: item.id,
+        title: item.caseReferenceCode ? `[${item.caseReferenceCode}] ${item.title}` : item.title,
+        dueDate: item.dueDate,
+        description: `Prioridad: ${DEADLINE_PRIORITY_LABELS[item.priority]}. Exportado desde LexDespacho.`,
+      })),
+    );
+  }
 
   return (
     <div className="print-card rounded-xl border border-stone-200 bg-white p-6 shadow-xs print:p-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-navy-950">
           <CalendarClock className="h-4 w-4 text-gold-600" />
           <h2 className="font-serif text-lg">Plazos ({pendingCount})</h2>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50 print:hidden"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {showForm ? "Cerrar" : "Añadir"}
-        </button>
+        <div className="flex items-center gap-1.5 print:hidden">
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={handleExportAllPendingIcs}
+              title="Exportar plazos pendientes a Google Calendar / Outlook (.ics)"
+              aria-label="Exportar plazos pendientes en formato ICS"
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:bg-stone-50 hover:text-navy-950"
+            >
+              <Download className="h-3.5 w-3.5" />
+              .ics
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {showForm ? "Cerrar" : "Añadir"}
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -190,6 +255,99 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
               ))}
             </select>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowLecCalc((v) => !v)}
+            aria-expanded={showLecCalc}
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gold-600 hover:text-navy-950"
+          >
+            <Calculator className="h-3.5 w-3.5" />
+            {showLecCalc ? "Ocultar calculadora LEC" : "Calcular días hábiles (LEC)"}
+          </button>
+
+          {showLecCalc && (
+            <div className="space-y-2 rounded-lg border border-gold-400/40 bg-gold-100/35 p-2.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="lec-notif-date" className="block font-medium text-slate-700">
+                    Notificación
+                  </label>
+                  <input
+                    id="lec-notif-date"
+                    name="lecNotificationDate"
+                    type="date"
+                    value={notifDate}
+                    onChange={(e) => setNotifDate(e.target.value)}
+                    className="mt-1 w-full rounded border border-stone-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-gold-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="lec-business-days" className="block font-medium text-slate-700">
+                    Días hábiles
+                  </label>
+                  <input
+                    id="lec-business-days"
+                    name="lecBusinessDays"
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={businessDays}
+                    onChange={(e) => setBusinessDays(Number(e.target.value) || 1)}
+                    className="mt-1 w-full rounded border border-stone-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-gold-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1">
+                {[5, 10, 20].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setBusinessDays(preset)}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                      businessDays === preset
+                        ? "bg-navy-950 text-white"
+                        : "border border-stone-300 bg-white text-slate-600 hover:bg-stone-50"
+                    }`}
+                  >
+                    {preset} días
+                  </button>
+                ))}
+              </div>
+
+              {lecResult && (
+                <div className="space-y-1 rounded-md border border-stone-200 bg-white p-2 text-slate-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>
+                      Vence:{" "}
+                      <strong className="font-mono text-navy-950">
+                        {formatShortDate(lecResult.dueDate)}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDueDate(lecResult.dueDate)}
+                      className="rounded bg-navy-950 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-navy-800"
+                    >
+                      Usar fecha
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-500">
+                    Día de gracia (art. 135.5 LEC, hasta 15:00):{" "}
+                    <span className="font-mono font-medium text-slate-700">
+                      {formatShortDate(lecResult.graceDate)}
+                    </span>{" "}
+                    · {lecResult.skippedDays} inhábiles descontados
+                    {lecResult.skippedAugustOrChristmas ? " (incl. agosto/Navidad)" : ""}.
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    Verifica festivos autonómicos y locales de tu partido judicial.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={saving}
@@ -291,15 +449,26 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(item)}
-                      disabled={busyId === item.id}
-                      aria-label={`Eliminar plazo ${item.title}`}
-                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 print:hidden"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-0.5 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => handleExportSingleIcs(item)}
+                        title="Añadir al calendario (.ics)"
+                        aria-label={`Descargar calendario ICS para ${item.title}`}
+                        className="rounded p-1 text-slate-400 hover:bg-stone-100 hover:text-navy-950"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(item)}
+                        disabled={busyId === item.id}
+                        aria-label={`Eliminar plazo ${item.title}`}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </li>
               );

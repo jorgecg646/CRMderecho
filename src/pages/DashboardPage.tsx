@@ -4,6 +4,7 @@ import {
   Briefcase,
   CalendarClock,
   Check,
+  Download,
   FileText,
   Loader2,
   Sparkles,
@@ -15,6 +16,7 @@ import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges"
 import { ApiError, apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
 import { notifyDeadlinesChanged } from "../lib/deadlines-events";
+import { downloadIcsFile } from "../lib/legal-calendar";
 import type { CaseJurisdiction, CasePhase } from "../lib/validation/cases";
 import {
   DEADLINE_PRIORITY_LABELS,
@@ -280,13 +282,36 @@ export function DashboardPage() {
                   <CalendarClock className="h-4 w-4 text-gold-600" />
                   <h2 className="font-serif text-xl">Próximos vencimientos</h2>
                 </div>
-                <Link
-                  to="/expedientes"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-gold-700 hover:text-gold-600"
-                >
-                  Ver expedientes
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="flex items-center gap-3">
+                  {Boolean(data?.upcomingDeadlines.length) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!data?.upcomingDeadlines.length) return;
+                        downloadIcsFile(
+                          "agenda-plazos-lexdespacho.ics",
+                          data.upcomingDeadlines.map((dl) => ({
+                            uid: dl.id,
+                            title: `[${dl.caseReferenceCode}] ${dl.title}`,
+                            dueDate: dl.dueDate,
+                            description: `Cliente: ${dl.clientName}. Prioridad: ${DEADLINE_PRIORITY_LABELS[dl.priority]}. Exportado desde LexDespacho.`,
+                          })),
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-stone-50"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Exportar .ics
+                    </button>
+                  )}
+                  <Link
+                    to="/expedientes"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-gold-700 hover:text-gold-600"
+                  >
+                    Ver expedientes
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
 
               {!data?.upcomingDeadlines.length ? (
