@@ -219,6 +219,8 @@ export function ArchivosPage() {
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
+              id="archivos-search"
+              name="q"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -239,6 +241,8 @@ export function ArchivosPage() {
           </div>
 
           <select
+            id="archivos-client-filter"
+            name="clientId"
             value={clientFilter}
             onChange={(e) => {
               setClientFilter(e.target.value);
@@ -256,6 +260,8 @@ export function ArchivosPage() {
           </select>
 
           <select
+            id="archivos-case-filter"
+            name="caseId"
             value={caseFilter}
             onChange={(e) => setCaseFilter(e.target.value)}
             aria-label="Filtrar por expediente"

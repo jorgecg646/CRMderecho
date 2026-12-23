@@ -165,6 +165,8 @@ export function ExpedientesPage() {
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
+              id="expedientes-search"
+              name="q"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -185,6 +187,8 @@ export function ExpedientesPage() {
           </div>
 
           <select
+            id="expedientes-client-filter"
+            name="clientId"
             value={clientFilter}
             onChange={(e) => handleClientFilterChange(e.target.value)}
             aria-label="Filtrar por cliente"

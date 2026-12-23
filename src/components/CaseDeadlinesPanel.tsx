@@ -152,6 +152,8 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
           className="mt-4 space-y-2.5 rounded-lg border border-stone-200 bg-stone-50/70 p-3"
         >
           <input
+            id="case-deadline-title"
+            name="deadlineTitle"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -161,6 +163,8 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
           />
           <div className="grid grid-cols-2 gap-2">
             <input
+              id="case-deadline-date"
+              name="deadlineDueDate"
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
@@ -168,6 +172,8 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
               className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 focus:outline-none"
             />
             <select
+              id="case-deadline-priority"
+              name="deadlinePriority"
               value={priority}
               onChange={(e) => setPriority(e.target.value as DeadlinePriority)}
               aria-label="Prioridad del plazo"

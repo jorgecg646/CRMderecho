@@ -183,6 +183,8 @@ export function DocumentsPanel({
           className="mt-4 space-y-2.5 rounded-lg border border-stone-200 bg-stone-50/70 p-3"
         >
           <input
+            id="panel-upload-file"
+            name="file"
             ref={inputRef}
             type="file"
             accept={ALLOWED_ACCEPT_ATTR}
@@ -194,6 +196,8 @@ export function DocumentsPanel({
             Permitidos: {ALLOWED_EXTENSIONS_LABEL} (máx. 4 MB).
           </p>
           <select
+            id="panel-upload-doctype"
+            name="docType"
             value={docType}
             onChange={(e) => setDocType(e.target.value as DocumentType)}
             aria-label="Tipo de documento"
