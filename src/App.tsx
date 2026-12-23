@@ -4,12 +4,12 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./lib/auth-context";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ArchivosPage } from "./pages/ArchivosPage";
+import { AsistentePage } from "./pages/AsistentePage";
 import { ClienteDetailPage } from "./pages/ClienteDetailPage";
 import { ClientesPage } from "./pages/ClientesPage";
 import { ExpedienteDetailPage } from "./pages/ExpedienteDetailPage";
 import { ExpedientesPage } from "./pages/ExpedientesPage";
 import { LoginPage } from "./pages/LoginPage";
-import { SectionPlaceholderPage } from "./pages/SectionPlaceholderPage";
 
 export function App() {
   return (
@@ -25,15 +25,7 @@ export function App() {
               <Route path="/expedientes" element={<ExpedientesPage />} />
               <Route path="/expedientes/:id" element={<ExpedienteDetailPage />} />
               <Route path="/archivos" element={<ArchivosPage />} />
-              <Route
-                path="/asistente"
-                element={
-                  <SectionPlaceholderPage
-                    title="Asistente IA"
-                    description="Aquí consultarás próximos vencimientos y resúmenes de expedientes basándote únicamente en los datos reales del despacho."
-                  />
-                }
-              />
+              <Route path="/asistente" element={<AsistentePage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
