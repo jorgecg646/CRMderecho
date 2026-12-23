@@ -16,6 +16,7 @@ import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges"
 import { ApiError, apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
 import { notifyDeadlinesChanged } from "../lib/deadlines-events";
+import { DEADLINE_PRIORITY_STYLES, formatShortDate, formatTodayLabel } from "../lib/format";
 import { downloadIcsFile } from "../lib/legal-calendar";
 import type { CaseJurisdiction, CasePhase } from "../lib/validation/cases";
 import {
@@ -67,33 +68,6 @@ interface DashboardData {
     hasAiAnalysis: boolean;
     uploadedAt: string;
   }>;
-}
-
-const PRIORITY_STYLES: Record<DeadlinePriority, string> = {
-  baja: "bg-stone-100 text-stone-600",
-  media: "bg-sky-50 text-sky-700",
-  alta: "bg-amber-50 text-amber-800",
-  urgente: "bg-red-50 text-red-700",
-};
-
-function formatShortDate(dateStr: string): string {
-  try {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    return new Intl.DateTimeFormat("es-ES", {
-      day: "2-digit",
-      month: "short",
-    }).format(new Date(y, (m ?? 1) - 1, d ?? 1));
-  } catch {
-    return dateStr;
-  }
-}
-
-function formatTodayLabel(): string {
-  return new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(new Date());
 }
 
 export function DashboardPage() {
@@ -368,7 +342,7 @@ export function DashboardPage() {
                                     : "bg-stone-100 text-slate-600"
                               }`}
                             >
-                              {formatShortDate(dl.dueDate)}
+                              {formatShortDate(dl.dueDate, false)}
                               {isOverdue
                                 ? ` · Vencido (${Math.abs(diff)} d)`
                                 : diff === 0
@@ -383,7 +357,7 @@ export function DashboardPage() {
                             <span>·</span>
                             <span className="truncate">{dl.clientName}</span>
                             <span
-                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${PRIORITY_STYLES[dl.priority]}`}
+                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${DEADLINE_PRIORITY_STYLES[dl.priority]}`}
                             >
                               {DEADLINE_PRIORITY_LABELS[dl.priority]}
                             </span>

@@ -18,6 +18,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges";
 import { CaseFormModal } from "../components/CaseFormModal";
 import { CasesKanbanBoard } from "../components/CasesKanbanBoard";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { ApiError, apiRequest } from "../lib/api";
 import {
   CASE_PHASE_LABELS,
@@ -583,44 +584,21 @@ export function ExpedientesPage() {
         onSaved={handleSaved}
       />
 
-      {confirmDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-case-title"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
-            <h2 id="delete-case-title" className="font-serif text-xl text-navy-950">
-              Eliminar expediente
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              ¿Seguro que deseas eliminar{" "}
-              <span className="font-semibold text-navy-950">{confirmDelete.referenceCode}</span> (
-              {confirmDelete.title})? Se eliminarán también sus plazos y actuaciones asociadas.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                disabled={Boolean(deletingId)}
-                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-stone-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteConfirmed()}
-                disabled={Boolean(deletingId)}
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                {deletingId && <Loader2 className="h-4 w-4 animate-spin" />}
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteModal
+        open={Boolean(confirmDelete)}
+        titleId="delete-case-title"
+        title="Eliminar expediente"
+        busy={Boolean(deletingId)}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => void handleDeleteConfirmed()}
+        description={
+          <>
+            ¿Seguro que deseas eliminar{" "}
+            <span className="font-semibold text-navy-950">{confirmDelete?.referenceCode}</span> (
+            {confirmDelete?.title})? Se eliminarán también sus plazos y actuaciones asociadas.
+          </>
+        }
+      />
     </div>
   );
 }

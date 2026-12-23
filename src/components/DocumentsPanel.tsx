@@ -6,12 +6,13 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AiAnalysisModal } from "./AiAnalysisModal";
+import { DocumentPreviewModal } from "./DocumentPreviewModal";
 import { ApiError, apiRequest } from "../lib/api";
+import { formatDate } from "../lib/format";
 import {
   ALLOWED_ACCEPT_ATTR,
   ALLOWED_EXTENSIONS_LABEL,
@@ -28,16 +29,6 @@ interface DocumentsPanelProps {
   clientId: string;
   caseId?: string;
   title?: string;
-}
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("es-ES", {
-      dateStyle: "medium",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
 }
 
 export function DocumentsPanel({
@@ -330,54 +321,7 @@ export function DocumentsPanel({
         }}
       />
 
-      {previewDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Vista previa de ${previewDoc.filename}`}
-        >
-          <div className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
-              <p className="truncate text-sm font-medium text-navy-950">{previewDoc.filename}</p>
-              <div className="flex items-center gap-2">
-                <a
-                  href={`/api/archivos/${previewDoc.id}?download=1`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-950 hover:bg-stone-50"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Descargar
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDoc(null)}
-                  aria-label="Cerrar vista previa"
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-stone-100"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto bg-stone-100">
-              {previewDoc.mimeType.startsWith("image/") ? (
-                <div className="flex h-full items-center justify-center p-4">
-                  <img
-                    src={`/api/archivos/${previewDoc.id}`}
-                    alt={previewDoc.filename}
-                    className="max-h-full max-w-full rounded-lg shadow-sm"
-                  />
-                </div>
-              ) : (
-                <iframe
-                  src={`/api/archivos/${previewDoc.id}`}
-                  title={previewDoc.filename}
-                  className="h-full w-full border-0"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <DocumentPreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 }

@@ -14,7 +14,10 @@ import {
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AiAnalysisModal } from "../components/AiAnalysisModal";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
+import { DocumentPreviewModal } from "../components/DocumentPreviewModal";
 import { ApiError, apiRequest } from "../lib/api";
+import { formatDate } from "../lib/format";
 import type { CaseRecord } from "../lib/validation/cases";
 import type { ClientRecord } from "../lib/validation/clients";
 import {
@@ -28,16 +31,6 @@ import {
   type DocumentRecord,
   type DocumentType,
 } from "../lib/validation/documents";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("es-ES", {
-      dateStyle: "medium",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
 
 export function ArchivosPage() {
   const [searchParams] = useSearchParams();
@@ -657,95 +650,23 @@ export function ArchivosPage() {
         }}
       />
 
-      {/* Preview modal */}
-      {previewDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Vista previa de ${previewDoc.filename}`}
-        >
-          <div className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
-              <p className="truncate text-sm font-medium text-navy-950">{previewDoc.filename}</p>
-              <div className="flex items-center gap-2">
-                <a
-                  href={`/api/archivos/${previewDoc.id}?download=1`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-950 hover:bg-stone-50"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Descargar
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDoc(null)}
-                  aria-label="Cerrar vista previa"
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-stone-100"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto bg-stone-100">
-              {previewDoc.mimeType.startsWith("image/") ? (
-                <div className="flex h-full items-center justify-center p-4">
-                  <img
-                    src={`/api/archivos/${previewDoc.id}`}
-                    alt={previewDoc.filename}
-                    className="max-h-full max-w-full rounded-lg shadow-sm"
-                  />
-                </div>
-              ) : (
-                <iframe
-                  src={`/api/archivos/${previewDoc.id}`}
-                  title={previewDoc.filename}
-                  className="h-full w-full border-0"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <DocumentPreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />
 
-      {/* Delete confirmation */}
-      {deletingDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-doc-title"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
-            <h2 id="delete-doc-title" className="font-serif text-xl text-navy-950">
-              Eliminar archivo
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              ¿Seguro que deseas eliminar{" "}
-              <span className="font-semibold text-navy-950">{deletingDoc.filename}</span>? Esta
-              acción elimina el fichero de Netlify Blobs y su registro.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeletingDoc(null)}
-                disabled={deleting}
-                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-stone-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleConfirmDelete()}
-                disabled={deleting}
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteModal
+        open={Boolean(deletingDoc)}
+        titleId="delete-doc-title"
+        title="Eliminar archivo"
+        busy={deleting}
+        onCancel={() => setDeletingDoc(null)}
+        onConfirm={() => void handleConfirmDelete()}
+        description={
+          <>
+            ¿Seguro que deseas eliminar{" "}
+            <span className="font-semibold text-navy-950">{deletingDoc?.filename}</span>? Esta
+            acción elimina el fichero de Netlify Blobs y su registro.
+          </>
+        }
+      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
 import { notifyDeadlinesChanged } from "../lib/deadlines-events";
+import { DEADLINE_PRIORITY_STYLES, formatShortDate } from "../lib/format";
 import {
   calculateLecDeadline,
   downloadIcsFile,
@@ -26,26 +27,6 @@ import {
 
 interface CaseDeadlinesPanelProps {
   caseId: string;
-}
-
-const PRIORITY_STYLES: Record<DeadlinePriority, string> = {
-  baja: "bg-stone-100 text-stone-600",
-  media: "bg-sky-50 text-sky-700",
-  alta: "bg-amber-50 text-amber-800",
-  urgente: "bg-red-50 text-red-700",
-};
-
-function formatShortDate(dateStr: string): string {
-  try {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    return new Intl.DateTimeFormat("es-ES", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(y, (m ?? 1) - 1, d ?? 1));
-  } catch {
-    return dateStr;
-  }
 }
 
 export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
@@ -442,7 +423,7 @@ export function CaseDeadlinesPanel({ caseId }: CaseDeadlinesPanelProps) {
                               : ""}
                         </span>
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${PRIORITY_STYLES[item.priority]}`}
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${DEADLINE_PRIORITY_STYLES[item.priority]}`}
                         >
                           {DEADLINE_PRIORITY_LABELS[item.priority]}
                         </span>
