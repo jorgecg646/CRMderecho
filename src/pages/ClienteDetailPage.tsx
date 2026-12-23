@@ -7,13 +7,17 @@ import {
   MapPin,
   Pencil,
   Phone,
+  Plus,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { CasePhaseBadge } from "../components/CaseBadges";
+import { CaseFormModal } from "../components/CaseFormModal";
 import { ClientFormModal } from "../components/ClientFormModal";
 import { ClientStatusBadge, GdprBadge } from "../components/ClientStatusBadge";
 import { ApiError, apiRequest } from "../lib/api";
+import type { CaseRecord } from "../lib/validation/cases";
 import type { ClientRecord } from "../lib/validation/clients";
 
 function formatDate(iso: string): string {
@@ -30,9 +34,11 @@ export function ClienteDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [client, setClient] = useState<ClientRecord | null>(null);
+  const [cases, setCases] = useState<CaseRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [newCaseOpen, setNewCaseOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -41,8 +47,12 @@ export function ClienteDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiRequest<{ client: ClientRecord }>(`/api/clientes/${id}`);
-      setClient(data.client);
+      const [clientData, casesData] = await Promise.all([
+        apiRequest<{ client: ClientRecord }>(`/api/clientes/${id}`),
+        apiRequest<{ cases: CaseRecord[] }>(`/api/expedientes?clientId=${id}`),
+      ]);
+      setClient(clientData.client);
+      setCases(casesData.cases);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -194,14 +204,54 @@ export function ClienteDetailPage() {
 
         <div className="space-y-4">
           <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-navy-950">
-              <Briefcase className="h-4 w-4 text-gold-600" />
-              <h2 className="font-serif text-lg">Expedientes vinculados</h2>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-navy-950">
+                <Briefcase className="h-4 w-4 text-gold-600" />
+                <h2 className="font-serif text-lg">Expedientes ({cases.length})</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNewCaseOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-950 hover:bg-stone-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Nuevo
+              </button>
             </div>
-            <p className="mt-3 font-serif text-3xl text-navy-950">{client.casesCount ?? 0}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              El listado y la creación de expedientes vinculados se conectan en el siguiente módulo.
-            </p>
+
+            {cases.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-500">
+                Este cliente aún no tiene expedientes vinculados.
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-stone-100">
+                {cases.map((item) => (
+                  <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <Link
+                      to={`/expedientes/${item.id}`}
+                      className="block rounded-lg transition-colors hover:bg-stone-50/80"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-medium text-navy-950 hover:text-gold-600">
+                          {item.title}
+                        </span>
+                        <CasePhaseBadge phase={item.phase} />
+                      </div>
+                      <p className="mt-0.5 font-mono text-xs text-slate-500">
+                        {item.referenceCode}
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <Link
+              to={`/expedientes?clientId=${client.id}`}
+              className="mt-4 inline-flex items-center text-xs font-medium text-gold-700 hover:text-gold-600"
+            >
+              Ver en listado de expedientes →
+            </Link>
           </div>
 
           <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
@@ -223,6 +273,17 @@ export function ClienteDetailPage() {
         onClose={() => setEditOpen(false)}
         onSaved={() => {
           setEditOpen(false);
+          void loadClient();
+        }}
+      />
+
+      <CaseFormModal
+        open={newCaseOpen}
+        defaultClientId={client.id}
+        defaultClientName={client.fullName}
+        onClose={() => setNewCaseOpen(false)}
+        onSaved={() => {
+          setNewCaseOpen(false);
           void loadClient();
         }}
       />

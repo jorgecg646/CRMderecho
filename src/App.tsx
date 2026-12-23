@@ -5,6 +5,8 @@ import { AuthProvider } from "./lib/auth-context";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ClienteDetailPage } from "./pages/ClienteDetailPage";
 import { ClientesPage } from "./pages/ClientesPage";
+import { ExpedienteDetailPage } from "./pages/ExpedienteDetailPage";
+import { ExpedientesPage } from "./pages/ExpedientesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SectionPlaceholderPage } from "./pages/SectionPlaceholderPage";
 
@@ -19,15 +21,8 @@ export function App() {
               <Route index element={<DashboardPage />} />
               <Route path="/clientes" element={<ClientesPage />} />
               <Route path="/clientes/:id" element={<ClienteDetailPage />} />
-              <Route
-                path="/expedientes"
-                element={
-                  <SectionPlaceholderPage
-                    title="Expedientes"
-                    description="Aquí gestionarás los asuntos vinculados a cada cliente, su fase procesal, parte contraria, bitácora de actuaciones y plazos."
-                  />
-                }
-              />
+              <Route path="/expedientes" element={<ExpedientesPage />} />
+              <Route path="/expedientes/:id" element={<ExpedienteDetailPage />} />
               <Route
                 path="/archivos"
                 element={
