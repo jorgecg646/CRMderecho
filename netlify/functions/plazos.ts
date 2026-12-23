@@ -51,6 +51,25 @@ export default async function handler(req: Request, context: Context): Promise<R
     if (!id) {
       if (req.method === "GET") {
         const url = new URL(req.url);
+        if (url.searchParams.get("summary") === "critical") {
+          const soonDate = new Date();
+          soonDate.setDate(soonDate.getDate() + 3);
+          const soonStr = soonDate.toISOString().slice(0, 10);
+          const [row] = await db
+            .select({
+              critical: sql<number>`COUNT(*) FILTER (WHERE ${schema.deadlines.status} = 'pendiente' AND ${schema.deadlines.dueDate} <= ${soonStr})::int`,
+              pending: sql<number>`COUNT(*) FILTER (WHERE ${schema.deadlines.status} = 'pendiente')::int`,
+            })
+            .from(schema.deadlines);
+          return jsonResponse(
+            {
+              critical: row?.critical ?? 0,
+              pending: row?.pending ?? 0,
+            },
+            { status: 200 },
+          );
+        }
+
         const caseIdParam = (url.searchParams.get("caseId") ?? "").trim();
         const statusParam = (url.searchParams.get("status") ?? "").trim();
         const priorityParam = (url.searchParams.get("priority") ?? "").trim();

@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AiAnalysis } from "../db/schema";
 import { ApiError, apiRequest } from "../lib/api";
+import { notifyDeadlinesChanged } from "../lib/deadlines-events";
 import {
   DEADLINE_PRIORITIES,
   DEADLINE_PRIORITY_LABELS,
@@ -252,6 +253,7 @@ export function AiAnalysisModal({
       setExistingDeadlines((prev) => [...prev, res.deadline]);
       setAddingIndex(null);
       setDeadlineFeedback(`Plazo «${res.deadline.title}» guardado en el expediente.`);
+      notifyDeadlinesChanged();
     } catch (err) {
       setDeadlineError(err instanceof ApiError ? err.message : "No se pudo guardar el plazo.");
     } finally {

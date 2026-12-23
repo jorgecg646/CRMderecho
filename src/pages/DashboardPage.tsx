@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges";
 import { ApiError, apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
+import { notifyDeadlinesChanged } from "../lib/deadlines-events";
 import type { CaseJurisdiction, CasePhase } from "../lib/validation/cases";
 import {
   DEADLINE_PRIORITY_LABELS,
@@ -125,6 +126,7 @@ export function DashboardPage() {
         body: JSON.stringify({ status: "hecha" }),
       });
       await loadDashboard();
+      notifyDeadlinesChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo actualizar el plazo.");
     } finally {
