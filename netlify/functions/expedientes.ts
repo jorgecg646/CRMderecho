@@ -149,6 +149,7 @@ function caseSelectFields() {
     oppositeParty: schema.cases.oppositeParty,
     phase: schema.cases.phase,
     description: schema.cases.description,
+    aiMemory: schema.cases.aiMemory,
     pendingDeadlinesCount: sql<number>`(SELECT COUNT(*)::int FROM deadlines d WHERE d.case_id = ${schema.cases.id} AND d.status = 'pendiente')`,
     documentsCount: sql<number>`(SELECT COUNT(*)::int FROM documents doc WHERE doc.case_id = ${schema.cases.id})`,
     createdAt: schema.cases.createdAt,
@@ -274,6 +275,7 @@ export default async function handler(req: Request, context: Context): Promise<R
                 oppositeParty: parsed.data.oppositeParty,
                 phase: parsed.data.phase,
                 description: parsed.data.description,
+                aiMemory: parsed.data.aiMemory ?? null,
               })
               .returning({ id: schema.cases.id });
             createdId = created.id;
@@ -358,6 +360,7 @@ export default async function handler(req: Request, context: Context): Promise<R
       if ("oppositeParty" in raw) updates.oppositeParty = parsed.data.oppositeParty ?? null;
       if (parsed.data.phase !== undefined) updates.phase = parsed.data.phase;
       if ("description" in raw) updates.description = parsed.data.description ?? null;
+      if ("aiMemory" in raw) updates.aiMemory = parsed.data.aiMemory ?? null;
 
       try {
         const [updated] = await db

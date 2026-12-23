@@ -75,6 +75,7 @@ export const caseInputSchema = z.object({
     .enum(CASE_PHASES, { error: "Selecciona una fase procesal válida." })
     .default("estudio"),
   description: optionalText(4000, "La descripción"),
+  aiMemory: optionalText(2000, "La memoria IA"),
 });
 
 export const casePatchSchema = z
@@ -100,6 +101,7 @@ export const casePatchSchema = z
       .enum(CASE_PHASES, { error: "Selecciona una fase procesal válida." })
       .optional(),
     description: optionalText(4000, "La descripción"),
+    aiMemory: optionalText(2000, "La memoria IA"),
   })
   .refine((obj) => Object.keys(obj).length > 0, {
     message: "Indica al menos un campo para actualizar.",
@@ -153,6 +155,7 @@ export interface CaseRecord {
   oppositeParty: string | null;
   phase: CasePhase;
   description: string | null;
+  aiMemory?: string | null;
   pendingDeadlinesCount?: number;
   documentsCount?: number;
   createdAt: string;

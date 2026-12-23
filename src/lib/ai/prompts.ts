@@ -6,7 +6,7 @@ Analiza el documento proporcionado y responde ÚNICAMENTE con un objeto JSON vá
   "organoJudicial": "Nombre del juzgado u órgano o null si no consta",
   "numeroAutos": "Número de autos/procedimiento o null si no consta",
   "partes": [{ "nombre": "Nombre completo o razón social", "rol": "Demandante" | "Demandado" }],
-  "fechasClave": [{ "fecha": "Fecha tal como figura o YYYY-MM-DD", "descripcion": "Qué ocurre en esa fecha" }],
+  "fechasClave": [{ "fecha": "Fecha tal como figura o YYYY-MM-DD", "descripcion": "Qué ocurre en esa fecha", "citaLiteral": "Frase literal exacta del documento que menciona esa fecha o null si no consta literalmente" }],
   "accionesSugeridas": ["Acción concreta recomendada para el despacho"]
 }
 
@@ -29,6 +29,7 @@ Reglas estrictas:
 - No inventes expedientes, plazos, clientes ni asesoramiento legal definitivo.
 - Cita siempre las referencias de cliente o expediente implicadas.
 - En "referencias", si "tipo" es "plazo", pon en "id" el UUID del expediente ("caseId") para enlazar directamente a su ficha.
+- Si un expediente incluye el campo "memoriaIA", ten en cuenta sus instrucciones, hechos clave y preferencias de trato/estilo.
 - No incluyas texto fuera del JSON.`;
 
 export const CLIENT_EMAIL_SYSTEM_PROMPT = `Eres un abogado redactor de comunicaciones para clientes en un despacho español.
@@ -41,6 +42,7 @@ Devuelve ÚNICAMENTE un objeto JSON válido con este esquema:
 
 Reglas estrictas:
 - No inventes fechas, resoluciones ni promesas de resultado.
+- Si el contexto incluye "memoriaIA", respeta el tono, énfasis e instrucciones específicas indicadas por el abogado.
 - No incluyas texto fuera del JSON.`;
 
 export function buildDocumentAnalysisPrompt(filename: string, extraContext?: string): string {
