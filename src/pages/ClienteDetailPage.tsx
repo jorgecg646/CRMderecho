@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   Briefcase,
-  FileText,
   Loader2,
   Mail,
   MapPin,
@@ -16,6 +15,7 @@ import { CasePhaseBadge } from "../components/CaseBadges";
 import { CaseFormModal } from "../components/CaseFormModal";
 import { ClientFormModal } from "../components/ClientFormModal";
 import { ClientStatusBadge, GdprBadge } from "../components/ClientStatusBadge";
+import { DocumentsPanel } from "../components/DocumentsPanel";
 import { ApiError, apiRequest } from "../lib/api";
 import type { CaseRecord } from "../lib/validation/cases";
 import type { ClientRecord } from "../lib/validation/clients";
@@ -254,16 +254,7 @@ export function ClienteDetailPage() {
             </Link>
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-navy-950">
-              <FileText className="h-4 w-4 text-gold-600" />
-              <h2 className="font-serif text-lg">Documentación</h2>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Los archivos asociados a este cliente estarán disponibles al completar el gestor
-              documental.
-            </p>
-          </div>
+          <DocumentsPanel clientId={client.id} title="Documentación" />
         </div>
       </div>
 
