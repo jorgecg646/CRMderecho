@@ -12,6 +12,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:check": "tsx src/db/check.ts",
+    "db:seed": "tsx --env-file=.env src/db/seed.ts",
     "db:seed:demo": "tsx src/db/seed-demo-user.ts",
     "typecheck": "tsc --noEmit"
   },
