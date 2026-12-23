@@ -66,6 +66,7 @@ export default async function handler(req: Request): Promise<Response> {
           courtNumber: schema.cases.courtNumber,
           oppositeParty: schema.cases.oppositeParty,
           description: schema.cases.description,
+          memoriaIA: schema.cases.aiMemory,
           clientId: schema.clients.id,
           clientName: schema.clients.fullName,
           clientTaxId: schema.clients.taxId,
@@ -146,6 +147,7 @@ export default async function handler(req: Request): Promise<Response> {
             phase: schema.cases.phase,
             courtName: schema.cases.courtName,
             oppositeParty: schema.cases.oppositeParty,
+            memoriaIA: schema.cases.aiMemory,
           })
           .from(schema.cases)
           .innerJoin(schema.clients, eq(schema.clients.id, schema.cases.clientId))

@@ -55,6 +55,7 @@ export default async function handler(req: Request): Promise<Response> {
         courtNumber: schema.cases.courtNumber,
         oppositeParty: schema.cases.oppositeParty,
         description: schema.cases.description,
+        aiMemory: schema.cases.aiMemory,
         clientName: schema.clients.fullName,
         clientEmail: schema.clients.email,
       })
@@ -102,6 +103,7 @@ export default async function handler(req: Request): Promise<Response> {
         juzgado: caseRow.courtName,
         numeroAutos: caseRow.courtNumber,
         descripcion: caseRow.description,
+        memoriaIA: caseRow.aiMemory,
       },
       ultimasActuaciones: events,
       proximosPlazos: deadlines.filter((d) => d.status === "pendiente"),

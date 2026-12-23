@@ -23,6 +23,7 @@ export interface AiAnalysis {
   fechasClave: Array<{
     fecha: string;
     descripcion: string;
+    citaLiteral?: string | null;
   }>;
   accionesSugeridas: string[];
 }
@@ -72,6 +73,7 @@ export const cases = pgTable(
     oppositeParty: text("opposite_party"),
     phase: text("phase").notNull().default("estudio"), // estudio | tramite | vista | sentencia | cerrado
     description: text("description"),
+    aiMemory: text("ai_memory"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

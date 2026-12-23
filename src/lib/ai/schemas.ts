@@ -34,6 +34,7 @@ export const aiAnalysisSchema: z.ZodType<AiAnalysis> = z.object({
       z.object({
         fecha: z.string().trim().min(1).max(60),
         descripcion: z.string().trim().min(1).max(300),
+        citaLiteral: z.string().trim().min(1).max(360).nullable().optional(),
       }),
     )
     .max(20),

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { CaseAiMemoryPanel } from "../components/CaseAiMemoryPanel";
 import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges";
 import { CaseDeadlinesPanel } from "../components/CaseDeadlinesPanel";
 import { CaseEventsPanel } from "../components/CaseEventsPanel";
@@ -248,6 +249,14 @@ export function ExpedienteDetailPage() {
               </p>
             </div>
           </div>
+
+          <CaseAiMemoryPanel
+            caseId={caseItem.id}
+            initialMemory={caseItem.aiMemory}
+            onSaved={(memory) =>
+              setCaseItem((prev) => (prev ? { ...prev, aiMemory: memory } : prev))
+            }
+          />
 
           <CaseEventsPanel caseId={caseItem.id} />
         </div>

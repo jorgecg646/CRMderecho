@@ -508,6 +508,11 @@ export function AiAnalysisModal({
                               </span>
                               <span className="mx-1.5 text-amber-400">·</span>
                               <span className="text-slate-800">{f.descripcion}</span>
+                              {f.citaLiteral && (
+                                <blockquote className="mt-1.5 rounded-r border-l-2 border-gold-500 bg-white/80 px-2.5 py-1 text-[11px] italic leading-relaxed text-slate-600">
+                                  «{f.citaLiteral}»
+                                </blockquote>
+                              )}
                             </div>
 
                             {caseId &&
