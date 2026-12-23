@@ -3,6 +3,8 @@ import {
   Building2,
   CalendarClock,
   FileText,
+  KanbanSquare,
+  List,
   Loader2,
   Pencil,
   Plus,
@@ -15,6 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges";
 import { CaseFormModal } from "../components/CaseFormModal";
+import { CasesKanbanBoard } from "../components/CasesKanbanBoard";
 import { ApiError, apiRequest } from "../lib/api";
 import {
   CASE_PHASE_LABELS,
@@ -41,6 +44,58 @@ export function ExpedientesPage() {
   const [editingCase, setEditingCase] = useState<CaseRecord | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CaseRecord | null>(null);
+  const [viewMode, setViewMode] = useState<"lista" | "kanban">(() => {
+    try {
+      return window.localStorage.getItem("lexdespacho_cases_view") === "kanban"
+        ? "kanban"
+        : "lista";
+    } catch {
+      return "lista";
+    }
+  });
+  const [movingCaseId, setMovingCaseId] = useState<string | null>(null);
+
+  function changeViewMode(next: "lista" | "kanban") {
+    setViewMode(next);
+    try {
+      window.localStorage.setItem("lexdespacho_cases_view", next);
+    } catch {
+      // Sin almacenamiento local disponible
+    }
+  }
+
+  async function handleMovePhase(item: CaseRecord, nextPhase: CasePhase) {
+    if (item.phase === nextPhase) return;
+    const prevPhase = item.phase;
+    setMovingCaseId(item.id);
+    setError(null);
+    setCases((prev) =>
+      prev.map((c) => (c.id === item.id ? { ...c, phase: nextPhase } : c)),
+    );
+    try {
+      const data = await apiRequest<{ case: CaseRecord }>(`/api/expedientes/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ phase: nextPhase }),
+      });
+      setCases((prev) =>
+        prev.map((c) => (c.id === item.id ? data.case : c)),
+      );
+      if (phaseFilter && phaseFilter !== nextPhase) {
+        setCases((prev) => prev.filter((c) => c.id !== item.id));
+      }
+    } catch (err) {
+      setCases((prev) =>
+        prev.map((c) => (c.id === item.id ? { ...c, phase: prevPhase } : c)),
+      );
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "No se pudo cambiar la fase del expediente.",
+      );
+    } finally {
+      setMovingCaseId(null);
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -149,14 +204,49 @@ export function ExpedientesPage() {
             contraria.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-lg bg-navy-950 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-navy-800 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Nuevo expediente
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div
+            className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5 shadow-xs"
+            role="group"
+            aria-label="Modo de vista de expedientes"
+          >
+            <button
+              type="button"
+              onClick={() => changeViewMode("lista")}
+              aria-pressed={viewMode === "lista"}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                viewMode === "lista"
+                  ? "bg-navy-950 text-white"
+                  : "text-slate-600 hover:bg-stone-100 hover:text-navy-950"
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => changeViewMode("kanban")}
+              aria-pressed={viewMode === "kanban"}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                viewMode === "kanban"
+                  ? "bg-navy-950 text-white"
+                  : "text-slate-600 hover:bg-stone-100 hover:text-navy-950"
+              }`}
+            >
+              <KanbanSquare className="h-3.5 w-3.5" />
+              Kanban
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-navy-950 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-navy-800"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo expediente
+          </button>
+        </div>
       </div>
 
       {/* Search & filters */}
@@ -294,11 +384,27 @@ export function ExpedientesPage() {
         </div>
       ) : (
         <>
-          <p className="text-xs font-medium text-slate-500">
-            {cases.length} {cases.length === 1 ? "expediente encontrado" : "expedientes encontrados"}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-500">
+              {cases.length} {cases.length === 1 ? "expediente encontrado" : "expedientes encontrados"}
+            </p>
+            {viewMode === "kanban" && (
+              <p className="text-xs text-slate-400">
+                Arrastra una tarjeta o usa su selector para cambiarla de fase
+              </p>
+            )}
+          </div>
 
-          {/* Desktop table */}
+          {viewMode === "kanban" ? (
+            <CasesKanbanBoard
+              cases={cases}
+              movingCaseId={movingCaseId}
+              onMovePhase={handleMovePhase}
+              onEdit={openEdit}
+            />
+          ) : (
+            <>
+              {/* Desktop table */}
           <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-stone-200 bg-stone-50/80 text-xs uppercase tracking-wider text-slate-500">
@@ -461,6 +567,8 @@ export function ExpedientesPage() {
               </div>
             ))}
           </div>
+            </>
+          )}
         </>
       )}
 
