@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
+import { ConflictAlert, useConflictCheck } from "./ConflictAlert";
 import {
   CASE_JURISDICTION_LABELS,
   CASE_JURISDICTIONS,
@@ -129,6 +130,10 @@ export function CaseFormModal({
   const [saving, setSaving] = useState(false);
   const timersRef = useRef<Partial<Record<ValidatedCaseField, number>>>({});
   const isEditing = Boolean(caseItem);
+  const oppositeConflict = useConflictCheck(form.oppositeParty, {
+    enabled: open,
+    excludeCaseId: caseItem?.id,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -515,6 +520,11 @@ export function CaseFormModal({
                 className={inputClasses(Boolean(fieldErrors.oppositeParty), false)}
               />
               <FieldMessage error={fieldErrors.oppositeParty} />
+              <ConflictAlert
+                conflicts={oppositeConflict.conflicts}
+                checking={oppositeConflict.checking}
+                heading="Posible conflicto con la parte contraria"
+              />
             </div>
 
             <div className="sm:col-span-2">
