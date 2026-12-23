@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const loginSchema = z.object({
   email: z
-    .string()
+    .string({ error: "Introduce tu correo electrónico." })
     .trim()
     .min(1, "Introduce tu correo electrónico.")
     .email("Introduce un correo electrónico válido."),
   password: z
-    .string()
+    .string({ error: "Introduce tu contraseña." })
     .min(1, "Introduce tu contraseña."),
 });
 
