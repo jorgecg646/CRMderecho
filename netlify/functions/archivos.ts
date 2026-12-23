@@ -2,7 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../../src/db";
 import { requireSession } from "../../src/lib/auth-server";
-import { errorResponse, jsonResponse, methodNotAllowed } from "../../src/lib/http";
+import { errorResponse, extractRouteId, jsonResponse, methodNotAllowed } from "../../src/lib/http";
 import {
   buildBlobKey,
   deleteDocumentBlob,
@@ -20,13 +20,7 @@ import {
   type DocumentType,
 } from "../../src/lib/validation/documents";
 
-function extractId(req: Request, context: Context): string | null {
-  const paramId = context.params?.id;
-  if (paramId) return paramId;
-  const pathname = new URL(req.url).pathname;
-  const match = pathname.match(/\/api\/archivos\/([^/]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
+const ARCHIVO_ID_RE = /\/api\/archivos\/([^/]+)$/;
 
 function documentSelectFields() {
   return {
@@ -54,7 +48,7 @@ export default async function handler(req: Request, context: Context): Promise<R
   }
 
   const db = getDb();
-  const id = extractId(req, context);
+  const id = extractRouteId(req, context.params, ARCHIVO_ID_RE);
 
   try {
     // Collection endpoints: /api/archivos

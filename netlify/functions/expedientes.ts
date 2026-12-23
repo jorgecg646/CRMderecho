@@ -2,7 +2,13 @@ import type { Config, Context } from "@netlify/functions";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../../src/db";
 import { requireSession } from "../../src/lib/auth-server";
-import { errorResponse, jsonResponse, methodNotAllowed } from "../../src/lib/http";
+import {
+  errorResponse,
+  extractRouteId,
+  getPgErrorCode,
+  jsonResponse,
+  methodNotAllowed,
+} from "../../src/lib/http";
 import {
   CASE_PHASES,
   caseInputSchema,
@@ -97,21 +103,7 @@ async function handleCaseEvents(
   return methodNotAllowed(["GET", "POST"]);
 }
 
-function extractId(req: Request, context: Context): string | null {
-  const paramId = context.params?.id;
-  if (paramId) return paramId;
-  const pathname = new URL(req.url).pathname;
-  const match = pathname.match(/\/api\/expedientes\/([^/]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-function getPgErrorCode(err: unknown): string | undefined {
-  if (!err || typeof err !== "object") return undefined;
-  const record = err as { code?: unknown; cause?: { code?: unknown } };
-  if (typeof record.code === "string") return record.code;
-  if (record.cause && typeof record.cause.code === "string") return record.cause.code;
-  return undefined;
-}
+const EXPEDIENTE_ID_RE = /\/api\/expedientes\/([^/]+)$/;
 
 async function generateReferenceCode(db: ReturnType<typeof getDb>): Promise<string> {
   const year = new Date().getFullYear();
@@ -175,7 +167,7 @@ export default async function handler(req: Request, context: Context): Promise<R
 
   const db = getDb();
   const eventsCaseId = extractEventsCaseId(req, context);
-  const id = extractId(req, context);
+  const id = extractRouteId(req, context.params, EXPEDIENTE_ID_RE);
 
   try {
     // Nested events endpoints: /api/expedientes/:id/eventos
