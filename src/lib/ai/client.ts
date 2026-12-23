@@ -105,48 +105,73 @@ export async function generateStructuredJson<T>(
   const client = getGeminiClient();
   const model = options.model?.trim() || DEFAULT_GEMINI_MODEL;
   const timeoutMs = options.timeoutMs ?? AI_LIMITS.defaultTimeoutMs;
-  const controller = new AbortController();
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const maxAttempts = 2;
 
-  try {
-    const requestPromise = client.models.generateContent({
-      model,
-      contents: options.contents,
-      config: {
-        systemInstruction: options.systemInstruction,
-        responseMimeType: "application/json",
-        temperature: options.temperature ?? 0.2,
-        maxOutputTokens: options.maxOutputTokens ?? 2048,
-        abortSignal: controller.signal,
-      },
-    });
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => {
-        controller.abort();
-        reject(new Error("Request timeout"));
-      }, timeoutMs);
-    });
+    try {
+      const requestPromise = client.models.generateContent({
+        model,
+        contents: options.contents,
+        config: {
+          systemInstruction: options.systemInstruction,
+          responseMimeType: "application/json",
+          temperature: options.temperature ?? 0.2,
+          maxOutputTokens: options.maxOutputTokens ?? 2048,
+          abortSignal: controller.signal,
+        },
+      });
 
-    const response = await Promise.race([requestPromise, timeoutPromise]);
-    const text = response.text ?? "";
-    const parsedJson = extractJsonFromModelText(text);
-    const validated = options.schema.safeParse(parsedJson);
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          controller.abort();
+          reject(new Error("Request timeout"));
+        }, timeoutMs);
+      });
 
-    if (!validated.success) {
-      throw new AiServiceError(
-        "INVALID_OUTPUT",
-        "La respuesta de la IA no cumplió la estructura esperada. Inténtalo de nuevo.",
-        502,
-      );
-    }
+      const response = await Promise.race([requestPromise, timeoutPromise]);
+      const text = response.text ?? "";
+      const parsedJson = extractJsonFromModelText(text);
+      const validated = options.schema.safeParse(parsedJson);
 
-    return { data: validated.data, model };
-  } catch (err) {
-    throw normalizeAiError(err);
-  } finally {
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId);
+      if (!validated.success) {
+        throw new AiServiceError(
+          "INVALID_OUTPUT",
+          "La respuesta de la IA no cumplió la estructura esperada. Inténtalo de nuevo.",
+          502,
+        );
+      }
+
+      return { data: validated.data, model };
+    } catch (err) {
+      const rawStatus =
+        err && typeof err === "object" && "status" in err
+          ? (err as { status?: unknown }).status
+          : undefined;
+      const rawMsg = err instanceof Error ? err.message.toLowerCase() : "";
+      const isTransient503 =
+        rawStatus === 503 ||
+        rawMsg.includes("503") ||
+        rawMsg.includes("unavailable") ||
+        rawMsg.includes("overloaded");
+
+      if (isTransient503 && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        continue;
+      }
+      throw normalizeAiError(err);
+    } finally {
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
     }
   }
+
+  throw new AiServiceError(
+    "UPSTREAM_ERROR",
+    "No se pudo completar la consulta con el servicio de IA. Inténtalo de nuevo más tarde.",
+    502,
+  );
 }

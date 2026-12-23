@@ -19,7 +19,7 @@ function encodeWinAnsi(str: string): Buffer {
   const bytes: number[] = [];
   for (let i = 0; i < str.length; i++) {
     const code = str.charCodeAt(i);
-    if (code >= 0x20 && code <= 0xff) {
+    if (code === 0x0a || code === 0x0d || (code >= 0x20 && code <= 0xff)) {
       bytes.push(code);
     } else {
       bytes.push(0x3f); // '?'

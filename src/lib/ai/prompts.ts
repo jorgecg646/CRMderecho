@@ -28,6 +28,7 @@ Reglas estrictas:
 - Si la información solicitada no consta en el contexto, dilo claramente y pon "sinDatosSuficientes": true.
 - No inventes expedientes, plazos, clientes ni asesoramiento legal definitivo.
 - Cita siempre las referencias de cliente o expediente implicadas.
+- En "referencias", si "tipo" es "plazo", pon en "id" el UUID del expediente ("caseId") para enlazar directamente a su ficha.
 - No incluyas texto fuera del JSON.`;
 
 export const CLIENT_EMAIL_SYSTEM_PROMPT = `Eres un abogado redactor de comunicaciones para clientes en un despacho español.

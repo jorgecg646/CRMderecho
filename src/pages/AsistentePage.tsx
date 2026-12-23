@@ -36,7 +36,7 @@ const STARTER_PROMPTS = [
 function getRefLink(ref: ReferenceItem): string | null {
   if (!ref.id) return null;
   if (ref.tipo === "cliente") return `/clientes/${ref.id}`;
-  if (ref.tipo === "expediente") return `/expedientes/${ref.id}`;
+  if (ref.tipo === "expediente" || ref.tipo === "plazo") return `/expedientes/${ref.id}`;
   if (ref.tipo === "documento") return "/archivos";
   return null;
 }
