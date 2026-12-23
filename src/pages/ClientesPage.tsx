@@ -12,10 +12,13 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { BulkSelectionBar } from "../components/BulkSelectionBar";
 import { ClientFormModal } from "../components/ClientFormModal";
 import { ClientStatusBadge, GdprBadge } from "../components/ClientStatusBadge";
 import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { ApiError, apiRequest } from "../lib/api";
+import { bulkDeleteByEndpoint } from "../lib/bulk-delete";
+import { useBulkSelection } from "../lib/use-bulk-selection";
 import {
   CLIENT_STATUS_LABELS,
   CLIENT_STATUSES,
@@ -35,6 +38,25 @@ export function ClientesPage() {
   const [editingClient, setEditingClient] = useState<ClientRecord | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ClientRecord | null>(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selection = useBulkSelection(clients);
+
+  async function handleBulkDeleteConfirmed() {
+    setBulkDeleting(true);
+    setError(null);
+    try {
+      const { failedCount } = await bulkDeleteByEndpoint("/api/clientes", selection.selectedIds);
+      setConfirmBulkDelete(false);
+      selection.clear();
+      await fetchClients();
+      if (failedCount > 0) {
+        setError(`No se pudieron eliminar ${failedCount} clientes. Inténtalo de nuevo.`);
+      }
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -253,12 +275,35 @@ export function ClientesPage() {
             {clients.length} {clients.length === 1 ? "cliente encontrado" : "clientes encontrados"}
           </p>
 
+          <BulkSelectionBar
+            selectedCount={selection.selectedCount}
+            totalCount={clients.length}
+            singularLabel="cliente"
+            pluralLabel="clientes"
+            busy={bulkDeleting}
+            onSelectAll={selection.selectAll}
+            onClear={selection.clear}
+            onDelete={() => setConfirmBulkDelete(true)}
+          />
+
           {/* Desktop table */}
           <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-stone-200 bg-stone-50/80 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 font-medium">Cliente</th>
+                  <th className="w-10 py-3 pl-5 pr-2">
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todos los clientes"
+                      checked={selection.allSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selection.someSelected;
+                      }}
+                      onChange={selection.toggleAll}
+                      className="h-4 w-4 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                    />
+                  </th>
+                  <th className="px-4 py-3 font-medium">Cliente</th>
                   <th className="px-4 py-3 font-medium">Contacto</th>
                   <th className="px-4 py-3 font-medium">Estado / RGPD</th>
                   <th className="px-4 py-3 font-medium text-center">Expedientes</th>
@@ -266,9 +311,25 @@ export function ClientesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {clients.map((client) => (
-                  <tr key={client.id} className="transition-colors hover:bg-stone-50/60">
-                    <td className="px-5 py-4">
+                {clients.map((client) => {
+                  const isChecked = selection.isSelected(client.id);
+                  return (
+                  <tr
+                    key={client.id}
+                    className={`transition-colors ${
+                      isChecked ? "bg-gold-100/25" : "hover:bg-stone-50/60"
+                    }`}
+                  >
+                    <td className="py-4 pl-5 pr-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar ${client.fullName}`}
+                        checked={isChecked}
+                        onChange={() => selection.toggle(client.id)}
+                        className="h-4 w-4 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                      />
+                    </td>
+                    <td className="px-4 py-4">
                       <Link
                         to={`/clientes/${client.id}`}
                         className="font-medium text-navy-950 hover:text-gold-600"
@@ -331,20 +392,33 @@ export function ClientesPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Mobile cards */}
           <div className="space-y-3 md:hidden">
-            {clients.map((client) => (
+            {clients.map((client) => {
+              const isChecked = selection.isSelected(client.id);
+              return (
               <div
                 key={client.id}
-                className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs"
+                className={`rounded-xl border p-4 shadow-xs transition-colors ${
+                  isChecked ? "border-gold-400 bg-gold-100/20" : "border-stone-200 bg-white"
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${client.fullName}`}
+                      checked={isChecked}
+                      onChange={() => selection.toggle(client.id)}
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                    />
+                    <div className="min-w-0">
                     <Link
                       to={`/clientes/${client.id}`}
                       className="block truncate font-medium text-navy-950 hover:text-gold-600"
@@ -354,6 +428,7 @@ export function ClientesPage() {
                     {client.taxId && (
                       <p className="mt-0.5 font-mono text-xs text-slate-500">{client.taxId}</p>
                     )}
+                    </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <button
@@ -401,7 +476,8 @@ export function ClientesPage() {
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
@@ -429,6 +505,24 @@ export function ClientesPage() {
             ¿Seguro que deseas eliminar a{" "}
             <span className="font-semibold text-navy-950">{confirmDelete?.fullName}</span>? Se
             eliminarán también sus expedientes y documentos asociados.
+          </>
+        }
+      />
+      <ConfirmDeleteModal
+        open={confirmBulkDelete}
+        titleId="bulk-delete-clients-title"
+        title="Eliminar clientes seleccionados"
+        busy={bulkDeleting}
+        onCancel={() => setConfirmBulkDelete(false)}
+        onConfirm={() => void handleBulkDeleteConfirmed()}
+        description={
+          <>
+            ¿Seguro que deseas eliminar{" "}
+            <span className="font-semibold text-navy-950">
+              {selection.selectedCount}{" "}
+              {selection.selectedCount === 1 ? "cliente" : "clientes"}
+            </span>
+            ? Se eliminarán también sus expedientes y documentos asociados.
           </>
         }
       />

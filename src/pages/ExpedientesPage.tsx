@@ -15,11 +15,14 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { BulkSelectionBar } from "../components/BulkSelectionBar";
 import { CaseJurisdictionBadge, CasePhaseBadge } from "../components/CaseBadges";
 import { CaseFormModal } from "../components/CaseFormModal";
 import { CasesKanbanBoard } from "../components/CasesKanbanBoard";
 import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { ApiError, apiRequest } from "../lib/api";
+import { bulkDeleteByEndpoint } from "../lib/bulk-delete";
+import { useBulkSelection } from "../lib/use-bulk-selection";
 import {
   CASE_PHASE_LABELS,
   CASE_PHASES,
@@ -45,6 +48,28 @@ export function ExpedientesPage() {
   const [editingCase, setEditingCase] = useState<CaseRecord | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CaseRecord | null>(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selection = useBulkSelection(cases);
+
+  async function handleBulkDeleteConfirmed() {
+    setBulkDeleting(true);
+    setError(null);
+    try {
+      const { failedCount } = await bulkDeleteByEndpoint(
+        "/api/expedientes",
+        selection.selectedIds,
+      );
+      setConfirmBulkDelete(false);
+      selection.clear();
+      await fetchCases();
+      if (failedCount > 0) {
+        setError(`No se pudieron eliminar ${failedCount} expedientes. Inténtalo de nuevo.`);
+      }
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
   const [viewMode, setViewMode] = useState<"lista" | "kanban">(() => {
     try {
       return window.localStorage.getItem("lexdespacho_cases_view") === "kanban"
@@ -405,12 +430,35 @@ export function ExpedientesPage() {
             />
           ) : (
             <>
+              <BulkSelectionBar
+                selectedCount={selection.selectedCount}
+                totalCount={cases.length}
+                singularLabel="expediente"
+                pluralLabel="expedientes"
+                busy={bulkDeleting}
+                onSelectAll={selection.selectAll}
+                onClear={selection.clear}
+                onDelete={() => setConfirmBulkDelete(true)}
+              />
+
               {/* Desktop table */}
           <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-stone-200 bg-stone-50/80 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 font-medium">Expediente</th>
+                  <th className="w-10 py-3 pl-5 pr-2">
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todos los expedientes"
+                      checked={selection.allSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selection.someSelected;
+                      }}
+                      onChange={selection.toggleAll}
+                      className="h-4 w-4 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                    />
+                  </th>
+                  <th className="px-4 py-3 font-medium">Expediente</th>
                   <th className="px-4 py-3 font-medium">Cliente</th>
                   <th className="px-4 py-3 font-medium">Órgano / Autos</th>
                   <th className="px-4 py-3 font-medium">Fase / Jurisdicción</th>
@@ -419,9 +467,25 @@ export function ExpedientesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {cases.map((item) => (
-                  <tr key={item.id} className="transition-colors hover:bg-stone-50/60">
-                    <td className="px-5 py-4">
+                {cases.map((item) => {
+                  const isChecked = selection.isSelected(item.id);
+                  return (
+                  <tr
+                    key={item.id}
+                    className={`transition-colors ${
+                      isChecked ? "bg-gold-100/25" : "hover:bg-stone-50/60"
+                    }`}
+                  >
+                    <td className="py-4 pl-5 pr-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar ${item.referenceCode}`}
+                        checked={isChecked}
+                        onChange={() => selection.toggle(item.id)}
+                        className="h-4 w-4 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                      />
+                    </td>
+                    <td className="px-4 py-4">
                       <Link
                         to={`/expedientes/${item.id}`}
                         className="font-medium text-navy-950 hover:text-gold-600"
@@ -503,20 +567,33 @@ export function ExpedientesPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Mobile cards */}
           <div className="space-y-3 md:hidden">
-            {cases.map((item) => (
+            {cases.map((item) => {
+              const isChecked = selection.isSelected(item.id);
+              return (
               <div
                 key={item.id}
-                className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs"
+                className={`rounded-xl border p-4 shadow-xs transition-colors ${
+                  isChecked ? "border-gold-400 bg-gold-100/20" : "border-stone-200 bg-white"
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${item.referenceCode}`}
+                      checked={isChecked}
+                      onChange={() => selection.toggle(item.id)}
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                    />
+                    <div className="min-w-0">
                     <Link
                       to={`/expedientes/${item.id}`}
                       className="block font-medium text-navy-950 hover:text-gold-600"
@@ -524,6 +601,7 @@ export function ExpedientesPage() {
                       {item.title}
                     </Link>
                     <p className="mt-0.5 font-mono text-xs text-slate-500">{item.referenceCode}</p>
+                    </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <button
@@ -566,7 +644,8 @@ export function ExpedientesPage() {
                   {item.courtName && <p className="text-slate-500">{item.courtName}</p>}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
             </>
           )}
@@ -596,6 +675,24 @@ export function ExpedientesPage() {
             ¿Seguro que deseas eliminar{" "}
             <span className="font-semibold text-navy-950">{confirmDelete?.referenceCode}</span> (
             {confirmDelete?.title})? Se eliminarán también sus plazos y actuaciones asociadas.
+          </>
+        }
+      />
+      <ConfirmDeleteModal
+        open={confirmBulkDelete}
+        titleId="bulk-delete-cases-title"
+        title="Eliminar expedientes seleccionados"
+        busy={bulkDeleting}
+        onCancel={() => setConfirmBulkDelete(false)}
+        onConfirm={() => void handleBulkDeleteConfirmed()}
+        description={
+          <>
+            ¿Seguro que deseas eliminar{" "}
+            <span className="font-semibold text-navy-950">
+              {selection.selectedCount}{" "}
+              {selection.selectedCount === 1 ? "expediente" : "expedientes"}
+            </span>
+            ? Se eliminarán también sus plazos y actuaciones asociadas.
           </>
         }
       />
