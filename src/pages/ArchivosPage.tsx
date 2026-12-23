@@ -14,10 +14,13 @@ import {
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AiAnalysisModal } from "../components/AiAnalysisModal";
+import { BulkSelectionBar } from "../components/BulkSelectionBar";
 import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { DocumentPreviewModal } from "../components/DocumentPreviewModal";
 import { ApiError, apiRequest } from "../lib/api";
+import { bulkDeleteByEndpoint } from "../lib/bulk-delete";
 import { formatDate } from "../lib/format";
+import { useBulkSelection } from "../lib/use-bulk-selection";
 import type { CaseRecord } from "../lib/validation/cases";
 import type { ClientRecord } from "../lib/validation/clients";
 import {
@@ -59,6 +62,25 @@ export function ArchivosPage() {
   const [aiDoc, setAiDoc] = useState<DocumentRecord | null>(null);
   const [deletingDoc, setDeletingDoc] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selection = useBulkSelection(documents);
+
+  async function handleBulkDeleteConfirmed() {
+    setBulkDeleting(true);
+    setError(null);
+    try {
+      const { failedCount } = await bulkDeleteByEndpoint("/api/archivos", selection.selectedIds);
+      setConfirmBulkDelete(false);
+      selection.clear();
+      await fetchDocuments();
+      if (failedCount > 0) {
+        setError(`No se pudieron eliminar ${failedCount} archivos. Inténtalo de nuevo.`);
+      }
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
 
   useEffect(() => {
     const paramQ = searchParams.get("q") ?? "";
@@ -376,12 +398,35 @@ export function ArchivosPage() {
             {documents.length} {documents.length === 1 ? "archivo" : "archivos"}
           </p>
 
+          <BulkSelectionBar
+            selectedCount={selection.selectedCount}
+            totalCount={documents.length}
+            singularLabel="archivo"
+            pluralLabel="archivos"
+            busy={bulkDeleting}
+            onSelectAll={selection.selectAll}
+            onClear={selection.clear}
+            onDelete={() => setConfirmBulkDelete(true)}
+          />
+
           <div className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-stone-200 bg-stone-50/80 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-5 py-3 font-medium">Archivo</th>
+                    <th className="w-10 py-3 pl-5 pr-2">
+                      <input
+                        type="checkbox"
+                        aria-label="Seleccionar todos los archivos"
+                        checked={selection.allSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = selection.someSelected;
+                        }}
+                        onChange={selection.toggleAll}
+                        className="h-4 w-4 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                      />
+                    </th>
+                    <th className="px-4 py-3 font-medium">Archivo</th>
                     <th className="px-4 py-3 font-medium">Cliente / Expediente</th>
                     <th className="px-4 py-3 font-medium">Tipo</th>
                     <th className="px-4 py-3 font-medium">Tamaño / Fecha</th>
@@ -389,9 +434,25 @@ export function ArchivosPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {documents.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-stone-50/60">
-                      <td className="px-5 py-4">
+                  {documents.map((doc) => {
+                    const isChecked = selection.isSelected(doc.id);
+                    return (
+                    <tr
+                      key={doc.id}
+                      className={`transition-colors ${
+                        isChecked ? "bg-gold-100/25" : "hover:bg-stone-50/60"
+                      }`}
+                    >
+                      <td className="py-4 pl-5 pr-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`Seleccionar ${doc.filename}`}
+                          checked={isChecked}
+                          onChange={() => selection.toggle(doc.id)}
+                          className="h-4 w-4 rounded border-stone-300 text-navy-950 focus:ring-gold-500"
+                        />
+                      </td>
+                      <td className="px-4 py-4">
                         <p className="max-w-xs truncate font-medium text-navy-950" title={doc.filename}>
                           {doc.filename}
                         </p>
@@ -485,7 +546,8 @@ export function ArchivosPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -664,6 +726,24 @@ export function ArchivosPage() {
             ¿Seguro que deseas eliminar{" "}
             <span className="font-semibold text-navy-950">{deletingDoc?.filename}</span>? Esta
             acción elimina el fichero de Netlify Blobs y su registro.
+          </>
+        }
+      />
+      <ConfirmDeleteModal
+        open={confirmBulkDelete}
+        titleId="bulk-delete-docs-title"
+        title="Eliminar archivos seleccionados"
+        busy={bulkDeleting}
+        onCancel={() => setConfirmBulkDelete(false)}
+        onConfirm={() => void handleBulkDeleteConfirmed()}
+        description={
+          <>
+            ¿Seguro que deseas eliminar{" "}
+            <span className="font-semibold text-navy-950">
+              {selection.selectedCount}{" "}
+              {selection.selectedCount === 1 ? "archivo" : "archivos"}
+            </span>
+            ? Se eliminarán de Netlify Blobs y de la base de datos.
           </>
         }
       />
