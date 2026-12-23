@@ -3,12 +3,14 @@ import {
   Eye,
   FileText,
   Loader2,
+  Sparkles,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { AiAnalysisModal } from "./AiAnalysisModal";
 import { ApiError, apiRequest } from "../lib/api";
 import {
   ALLOWED_ACCEPT_ATTR,
@@ -54,6 +56,7 @@ export function DocumentsPanel({
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [previewDoc, setPreviewDoc] = useState<DocumentRecord | null>(null);
+  const [aiDoc, setAiDoc] = useState<DocumentRecord | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const loadDocs = useCallback(async () => {
@@ -246,6 +249,23 @@ export function DocumentsPanel({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setAiDoc(doc)}
+                    title={doc.hasAiAnalysis ? "Ver análisis IA" : "Analizar con IA"}
+                    aria-label={
+                      doc.hasAiAnalysis
+                        ? `Ver análisis IA de ${doc.filename}`
+                        : `Analizar ${doc.filename} con IA`
+                    }
+                    className={`rounded p-1 transition-colors ${
+                      doc.hasAiAnalysis
+                        ? "bg-gold-50 text-gold-700 hover:bg-gold-100"
+                        : "text-slate-500 hover:bg-gold-50 hover:text-gold-700"
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </button>
                   {isPreviewableMime(doc.mimeType) && (
                     <button
                       type="button"
@@ -288,6 +308,20 @@ export function DocumentsPanel({
       >
         Abrir gestor documental →
       </Link>
+
+      <AiAnalysisModal
+        open={Boolean(aiDoc)}
+        documentId={aiDoc?.id ?? null}
+        filename={aiDoc?.filename ?? ""}
+        onClose={() => setAiDoc(null)}
+        onAnalyzed={(docId, summary) => {
+          setDocs((prev) =>
+            prev.map((d) =>
+              d.id === docId ? { ...d, hasAiAnalysis: true, aiSummary: summary } : d,
+            ),
+          );
+        }}
+      />
 
       {previewDoc && (
         <div
