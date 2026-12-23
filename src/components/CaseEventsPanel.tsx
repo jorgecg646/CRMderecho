@@ -1,21 +1,11 @@
 import { Loader2, MessageSquareText, Send } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../lib/api";
+import { formatDateTime } from "../lib/format";
 import type { CaseEventRecord } from "../lib/validation/deadlines";
 
 interface CaseEventsPanelProps {
   caseId: string;
-}
-
-function formatDateTime(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("es-ES", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
 }
 
 export function CaseEventsPanel({ caseId }: CaseEventsPanelProps) {

@@ -15,20 +15,12 @@ import { CasePhaseBadge } from "../components/CaseBadges";
 import { CaseFormModal } from "../components/CaseFormModal";
 import { ClientFormModal } from "../components/ClientFormModal";
 import { ClientStatusBadge, GdprBadge } from "../components/ClientStatusBadge";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { DocumentsPanel } from "../components/DocumentsPanel";
 import { ApiError, apiRequest } from "../lib/api";
+import { formatDate } from "../lib/format";
 import type { CaseRecord } from "../lib/validation/cases";
 import type { ClientRecord } from "../lib/validation/clients";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("es-ES", {
-      dateStyle: "medium",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
 
 export function ClienteDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -279,44 +271,21 @@ export function ClienteDetailPage() {
         }}
       />
 
-      {confirmDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-detail-title"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
-            <h2 id="delete-detail-title" className="font-serif text-xl text-navy-950">
-              Eliminar cliente
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              ¿Seguro que deseas eliminar la ficha de{" "}
-              <span className="font-semibold text-navy-950">{client.fullName}</span>? Se eliminarán
-              también sus expedientes y documentos asociados.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                disabled={deleting}
-                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-stone-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                disabled={deleting}
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteModal
+        open={confirmDelete}
+        titleId="delete-detail-title"
+        title="Eliminar cliente"
+        busy={deleting}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => void handleDelete()}
+        description={
+          <>
+            ¿Seguro que deseas eliminar la ficha de{" "}
+            <span className="font-semibold text-navy-950">{client.fullName}</span>? Se eliminarán
+            también sus expedientes y documentos asociados.
+          </>
+        }
+      />
     </div>
   );
 }

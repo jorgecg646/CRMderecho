@@ -2,7 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../../src/db";
 import { requireSession } from "../../src/lib/auth-server";
-import { errorResponse, jsonResponse, methodNotAllowed } from "../../src/lib/http";
+import { errorResponse, extractRouteId, jsonResponse, methodNotAllowed } from "../../src/lib/http";
 import {
   CLIENT_STATUSES,
   clientInputSchema,
@@ -11,13 +11,7 @@ import {
   type ClientStatus,
 } from "../../src/lib/validation/clients";
 
-function extractId(req: Request, context: Context): string | null {
-  const paramId = context.params?.id;
-  if (paramId) return paramId;
-  const pathname = new URL(req.url).pathname;
-  const match = pathname.match(/\/api\/clientes\/([^/]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
+const CLIENTE_ID_RE = /\/api\/clientes\/([^/]+)$/;
 
 async function handleConflictCheck(req: Request, db: ReturnType<typeof getDb>): Promise<Response> {
   if (req.method !== "GET") {
@@ -100,7 +94,7 @@ export default async function handler(req: Request, context: Context): Promise<R
   }
 
   const db = getDb();
-  const id = extractId(req, context);
+  const id = extractRouteId(req, context.params, CLIENTE_ID_RE);
 
   try {
     // Collection endpoints: /api/clientes
