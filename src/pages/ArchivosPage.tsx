@@ -5,6 +5,7 @@ import {
   FileText,
   Loader2,
   Search,
+  Sparkles,
   Trash2,
   Upload,
   User,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AiAnalysisModal } from "../components/AiAnalysisModal";
 import { ApiError, apiRequest } from "../lib/api";
 import type { CaseRecord } from "../lib/validation/cases";
 import type { ClientRecord } from "../lib/validation/clients";
@@ -60,6 +62,7 @@ export function ArchivosPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [previewDoc, setPreviewDoc] = useState<DocumentRecord | null>(null);
+  const [aiDoc, setAiDoc] = useState<DocumentRecord | null>(null);
   const [deletingDoc, setDeletingDoc] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -417,6 +420,18 @@ export function ArchivosPage() {
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setAiDoc(doc)}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
+                              doc.hasAiAnalysis
+                                ? "bg-gold-50 text-gold-700 ring-1 ring-gold-500/25 hover:bg-gold-100"
+                                : "border border-stone-200 bg-white text-navy-950 hover:border-gold-400 hover:bg-gold-50/50"
+                            }`}
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{doc.hasAiAnalysis ? "Ver IA" : "Analizar IA"}</span>
+                          </button>
                           {isPreviewableMime(doc.mimeType) && (
                             <button
                               type="button"
@@ -595,6 +610,20 @@ export function ArchivosPage() {
           </div>
         </div>
       )}
+
+      <AiAnalysisModal
+        open={Boolean(aiDoc)}
+        documentId={aiDoc?.id ?? null}
+        filename={aiDoc?.filename ?? ""}
+        onClose={() => setAiDoc(null)}
+        onAnalyzed={(docId, summary) => {
+          setDocuments((prev) =>
+            prev.map((d) =>
+              d.id === docId ? { ...d, hasAiAnalysis: true, aiSummary: summary } : d,
+            ),
+          );
+        }}
+      />
 
       {/* Preview modal */}
       {previewDoc && (

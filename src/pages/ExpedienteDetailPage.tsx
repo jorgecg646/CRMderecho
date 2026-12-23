@@ -3,6 +3,7 @@ import {
   Building2,
   Hash,
   Loader2,
+  Mail,
   Pencil,
   Scale,
   Trash2,
@@ -15,6 +16,7 @@ import { CaseDeadlinesPanel } from "../components/CaseDeadlinesPanel";
 import { CaseEventsPanel } from "../components/CaseEventsPanel";
 import { CaseFormModal } from "../components/CaseFormModal";
 import { DocumentsPanel } from "../components/DocumentsPanel";
+import { EmailDraftModal } from "../components/EmailDraftModal";
 import { ApiError, apiRequest } from "../lib/api";
 import type { CaseRecord } from "../lib/validation/cases";
 
@@ -35,6 +37,7 @@ export function ExpedienteDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [emailDraftOpen, setEmailDraftOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -143,6 +146,14 @@ export function ExpedienteDetailPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setEmailDraftOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-navy-950 px-3.5 py-2 text-sm font-medium text-white hover:bg-navy-800"
+          >
+            <Mail className="h-4 w-4 text-gold-400" />
+            Redactar actualización
+          </button>
+          <button
+            type="button"
             onClick={() => setEditOpen(true)}
             className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-stone-50"
           >
@@ -248,6 +259,13 @@ export function ExpedienteDetailPage() {
           setEditOpen(false);
           void loadCase();
         }}
+      />
+
+      <EmailDraftModal
+        open={emailDraftOpen}
+        caseId={caseItem.id}
+        referenceCode={caseItem.referenceCode}
+        onClose={() => setEmailDraftOpen(false)}
       />
 
       {confirmDelete && (
