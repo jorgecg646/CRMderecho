@@ -41,11 +41,12 @@ function formatDate(iso: string): string {
 
 export function ArchivosPage() {
   const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [cases, setCases] = useState<CaseRecord[]>([]);
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [docTypeFilter, setDocTypeFilter] = useState<DocumentType | "">("");
   const [clientFilter, setClientFilter] = useState(searchParams.get("clientId") ?? "");
   const [caseFilter, setCaseFilter] = useState(searchParams.get("caseId") ?? "");
@@ -65,6 +66,18 @@ export function ArchivosPage() {
   const [aiDoc, setAiDoc] = useState<DocumentRecord | null>(null);
   const [deletingDoc, setDeletingDoc] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const paramQ = searchParams.get("q") ?? "";
+    const paramClient = searchParams.get("clientId") ?? "";
+    const paramCase = searchParams.get("caseId") ?? "";
+    if (paramQ) {
+      setQuery(paramQ);
+      setDebouncedQuery(paramQ.trim());
+    }
+    if (paramClient) setClientFilter(paramClient);
+    if (paramCase) setCaseFilter(paramCase);
+  }, [searchParams]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 200);
